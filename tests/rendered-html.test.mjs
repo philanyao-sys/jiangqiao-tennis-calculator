@@ -22,7 +22,7 @@ test("server-renders the tennis profit calculator", async () => {
   assert.match(html, /<title>两片室内网球场 · 盈亏计算器<\/title>/);
   assert.match(html, /输入经营参数/);
   assert.match(html, /预计静态回本周期/);
-  assert.match(html, /20\.4 个月/);
+  assert.match(html, /16\.3 个月/);
   assert.match(html, /月经营现金流/);
   assert.doesNotMatch(html, /Your site is taking shape|react-loading-skeleton/);
 });
@@ -34,7 +34,9 @@ test("keeps the core assumptions and formula explicit", async () => {
   assert.match(calculator, /rent: 35_000/);
   assert.match(calculator, /otherCosts: 135_000/);
   assert.match(calculator, /revenue: 300_000/);
-  assert.match(calculator, /initialInvestment: 2_645_000/);
+  assert.match(calculator, /initialInvestment: 2_110_000/);
+  assert.match(calculator, /rentCashMonths: 6/);
+  assert.match(calculator, /\(rent - DEFAULTS\.rent\) \* DEFAULTS\.rentCashMonths/);
   assert.match(calculator, /const net = revenue - totalCosts/);
   assert.match(packageJson, /"name": "court2-profit-calculator"/);
   assert.doesNotMatch(packageJson, /react-loading-skeleton/);

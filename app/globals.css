@@ -82,10 +82,15 @@ main { min-height: 100vh; overflow: hidden; }
 .advanced[open] .summary-value i { transform: rotate(45deg); }
 .advanced-content { padding: 18px 20px 20px; border-top: 1px solid #eee; }
 .advanced-content > label { font-weight: 750; font-size: 12px; }
-.advanced-row { display: flex; align-items: center; gap: 18px; }
-.advanced-row p { margin: 0; max-width: 270px; color: #8a8f86; font-size: 10px; line-height: 1.5; }
-.money-input.compact { flex: 1; margin: 8px 0 0; border-bottom: 1px solid #ddd; padding-bottom: 5px; }
-.money-input.compact input { font-size: 22px; }
+.investment-formula { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: center; gap: 10px; margin-top: 13px; }
+.investment-formula > div { display: grid; gap: 4px; padding: 10px; background: #f6f5ef; }
+.investment-formula span { color: #858a82; font-size: 9px; }
+.investment-formula strong { font-size: 13px; }
+.investment-formula small { color: #969b93; font-size: 8px; }
+.investment-formula > b { color: #8d928a; font-size: 12px; }
+.investment-formula .formula-total { background: #eff6df; }
+.investment-formula .formula-total strong { color: #527c00; }
+.investment-note { margin: 10px 0 0; color: #858a82; font-size: 9px; line-height: 1.55; }
 .cost-note { display: flex; gap: 12px; margin-top: 18px; padding: 14px; background: #eff6df; border-left: 3px solid #8ebd29; }
 .note-icon { flex: 0 0 20px; width: 20px; height: 20px; display: grid; place-items: center; border: 1px solid #648d12; color: #648d12; border-radius: 50%; font-size: 11px; font-weight: 800; }
 .cost-note strong { font-size: 11px; }
@@ -157,7 +162,8 @@ footer span { white-space: nowrap; letter-spacing: 1px; }
   .section-title > p { display: none; }
   .field-card { padding: 17px; }
   .money-input input { font-size: 27px; }
-  .advanced-row { align-items: flex-start; flex-direction: column; gap: 8px; }
+  .investment-formula { grid-template-columns: 1fr; gap: 6px; }
+  .investment-formula > b { display: none; }
   .result-label { margin-top: 38px; }
   .results-panel { min-height: auto; }
   .scenario-section { margin: 48px auto; }

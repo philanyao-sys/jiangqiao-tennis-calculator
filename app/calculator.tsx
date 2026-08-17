@@ -6,7 +6,8 @@ const DEFAULTS = {
   rent: 35_000,
   otherCosts: 135_000,
   revenue: 300_000,
-  initialInvestment: 2_645_000,
+  initialInvestment: 2_110_000,
+  rentCashMonths: 6,
 };
 
 const money = new Intl.NumberFormat("zh-CN", {
@@ -84,17 +85,17 @@ export default function Calculator() {
   const [rent, setRent] = useState(DEFAULTS.rent);
   const [otherCosts, setOtherCosts] = useState(DEFAULTS.otherCosts);
   const [revenue, setRevenue] = useState(DEFAULTS.revenue);
-  const [initialInvestment, setInitialInvestment] = useState(DEFAULTS.initialInvestment);
 
   const results = useMemo(() => {
     const totalCosts = rent + otherCosts;
     const net = revenue - totalCosts;
+    const initialInvestment = DEFAULTS.initialInvestment + (rent - DEFAULTS.rent) * DEFAULTS.rentCashMonths;
     const payback = net > 0 ? initialInvestment / net : Number.POSITIVE_INFINITY;
     const annualNet = net * 12;
     const margin = revenue > 0 ? (net / revenue) * 100 : 0;
     const cashAfter36Months = net * 36 - initialInvestment;
-    return { totalCosts, net, payback, annualNet, margin, cashAfter36Months };
-  }, [rent, otherCosts, revenue, initialInvestment]);
+    return { totalCosts, net, payback, annualNet, margin, cashAfter36Months, initialInvestment };
+  }, [rent, otherCosts, revenue]);
 
   const scenarios = [
     { label: "保守", factor: 0.8 },
@@ -107,7 +108,7 @@ export default function Calculator() {
       ...scenario,
       revenue: scenarioRevenue,
       net: scenarioNet,
-      payback: scenarioNet > 0 ? initialInvestment / scenarioNet : Number.POSITIVE_INFINITY,
+      payback: scenarioNet > 0 ? results.initialInvestment / scenarioNet : Number.POSITIVE_INFINITY,
     };
   });
 
@@ -115,7 +116,6 @@ export default function Calculator() {
     setRent(DEFAULTS.rent);
     setOtherCosts(DEFAULTS.otherCosts);
     setRevenue(DEFAULTS.revenue);
-    setInitialInvestment(DEFAULTS.initialInvestment);
   };
 
   const costShare = revenue > 0 ? Math.min(100, (results.totalCosts / revenue) * 100) : 100;
@@ -160,15 +160,19 @@ export default function Calculator() {
 
           <details className="advanced">
             <summary>
-              <span><b>高级参数</b> · 启动资金</span>
-              <span className="summary-value">{formatWan(initialInvestment)} <i>+</i></span>
+              <span><b>自动联动</b> · 一次性启动资金</span>
+              <span className="summary-value">{formatWan(results.initialInvestment)} <i>+</i></span>
             </summary>
             <div className="advanced-content">
-              <label htmlFor="investment">一次性启动资金</label>
-              <div className="advanced-row">
-                <div className="money-input compact"><span>¥</span><input id="investment" min="0" step="10000" type="number" value={initialInvestment} onChange={(event) => setInitialInvestment(Math.max(0, Number(event.target.value) || 0))}/></div>
-                <p>默认沿用前期总资金测算 264.5 万元，可按最终装修、押金和储备金修改。</p>
+              <label>轻改造启动资金联动公式</label>
+              <div className="investment-formula">
+                <div><span>非租金启动资金</span><strong>190 万元</strong></div>
+                <b>+</b>
+                <div><span>签约租金占用</span><strong>{formatWan(rent * DEFAULTS.rentCashMonths)}</strong><small>{formatWan(rent)} × 6个月</small></div>
+                <b>=</b>
+                <div className="formula-total"><span>当前启动资金</span><strong>{formatWan(results.initialInvestment)}</strong></div>
               </div>
+              <p className="investment-note">基准 211 万元对应月租 3.5 万元；月租每变动 1 万元，启动资金同步变动 6 万元。</p>
             </div>
           </details>
 
