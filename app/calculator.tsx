@@ -92,6 +92,10 @@ const MONTHLY_COST_GROUPS = [
   },
 ];
 
+const INITIAL_MONTHLY_COSTS = Object.fromEntries(
+  MONTHLY_COST_GROUPS.flatMap((group) => group.rows.map((row) => [row.item, row.cost])),
+) as Record<string, number>;
+
 const money = new Intl.NumberFormat("zh-CN", { style: "currency", currency: "CNY", maximumFractionDigits: 0 });
 const number = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 1 });
 type Language = "zh" | "en";
@@ -107,9 +111,9 @@ function formatMonths(value: number, lang: Language) {
   return months ? `${number.format(rounded)} 个月（约 ${years} 年 ${number.format(months)} 个月）` : `${number.format(rounded)} 个月（约 ${years} 年）`;
 }
 
-function simulatePayback(initial: number, rent: number, otherCosts: number, revenue: number) {
+function simulatePayback(initial: number, rent: number, otherCosts: number, revenue: number, coachSettlement: number) {
   const ramp = [0.4, 0.55, 0.7, 0.8, 0.9, 1];
-  const variableShare = DEFAULTS.coachSettlement / DEFAULTS.otherCosts;
+  const variableShare = otherCosts > 0 ? Math.min(1, coachSettlement / otherCosts) : 0;
   let balance = -initial;
   let cashAt36 = balance;
   let payback = Number.POSITIVE_INFINITY;
@@ -141,7 +145,7 @@ function MoneyField({ label, hint, period, value, onChange, max, step, accent, l
 export default function Calculator() {
   const [lang, setLang] = useState<Language>("zh");
   const [rent, setRent] = useState(DEFAULTS.rent);
-  const [otherCosts, setOtherCosts] = useState(DEFAULTS.otherCosts);
+  const [costInputs, setCostInputs] = useState<Record<string, number>>(() => ({ ...INITIAL_MONTHLY_COSTS }));
   const [revenue, setRevenue] = useState(DEFAULTS.revenue);
   const [slabRequired, setSlabRequired] = useState(false);
   const [constructionBudget, setConstructionBudget] = useState(1_250_000);
@@ -151,15 +155,18 @@ export default function Calculator() {
     ? { ...row, item: "混凝土地基、找平及面层前处理", itemEn: "New concrete base, levelling and surface preparation", basis: "2,400㎡ × 70元 + 养护处理", basisEn: "2,400 sqm × RMB 70 plus curing/preparation", cost: 198_000 }
     : row);
   const recommendedConstruction = constructionRows.reduce((sum, row) => sum + row.cost, 0);
+  const otherCosts = Object.values(costInputs).reduce((sum, cost) => sum + cost, 0);
+  const coachSettlement = costInputs["4名教练课时结算"] ?? 0;
+  const updateCostInput = (item: string, value: number) => setCostInputs((current) => ({ ...current, [item]: Math.max(0, value || 0) }));
 
   const results = useMemo(() => {
     const totalCosts = rent + otherCosts;
     const net = revenue - totalCosts;
     const initialInvestment = constructionBudget + rent * DEFAULTS.rentCashMonths + DEFAULTS.nonConstructionStartup;
     const staticPayback = net > 0 ? initialInvestment / net : Number.POSITIVE_INFINITY;
-    const practical = simulatePayback(initialInvestment, rent, otherCosts, revenue);
+    const practical = simulatePayback(initialInvestment, rent, otherCosts, revenue, coachSettlement);
     return { totalCosts, net, initialInvestment, staticPayback, practicalPayback: practical.payback, cashAfter36Months: practical.cashAt36, annualNet: net * 12, margin: revenue > 0 ? net / revenue * 100 : 0 };
-  }, [rent, otherCosts, revenue, constructionBudget]);
+  }, [rent, otherCosts, revenue, constructionBudget, coachSettlement]);
 
   const scenarios = [{ label: "保守", labelEn: "Conservative", factor: .8 }, { label: "当前", labelEn: "Base", factor: 1 }, { label: "积极", labelEn: "Upside", factor: 1.2 }].map((scenario) => {
     const scenarioRevenue = revenue * scenario.factor;
@@ -167,12 +174,11 @@ export default function Calculator() {
     return { ...scenario, revenue: scenarioRevenue, net: scenarioNet, payback: scenarioNet > 0 ? results.initialInvestment / scenarioNet : Number.POSITIVE_INFINITY };
   });
 
-  const reset = () => { setRent(DEFAULTS.rent); setOtherCosts(DEFAULTS.otherCosts); setRevenue(DEFAULTS.revenue); setSlabRequired(false); setConstructionBudget(1_250_000); };
+  const reset = () => { setRent(DEFAULTS.rent); setCostInputs({ ...INITIAL_MONTHLY_COSTS }); setRevenue(DEFAULTS.revenue); setSlabRequired(false); setConstructionBudget(1_250_000); };
   const setFloorMode = (required: boolean) => { setSlabRequired(required); setConstructionBudget(required ? 1_388_000 : 1_250_000); };
   const costShare = revenue > 0 ? Math.min(100, results.totalCosts / revenue * 100) : 100;
   const knownSubtotal = slabRequired ? 628_000 : 460_000;
-  const monthlyBaseline = MONTHLY_COST_GROUPS.reduce((sum, group) => sum + group.subtotal, 0);
-  const monthlyAdjustment = otherCosts - monthlyBaseline;
+  const monthlyBaseline = Object.values(INITIAL_MONTHLY_COSTS).reduce((sum, cost) => sum + cost, 0);
 
   return (
     <main lang={lang === "zh" ? "zh-CN" : "en"}>
@@ -205,7 +211,11 @@ export default function Calculator() {
           <div className="section-title"><div><span>01</span><h2>{t("输入经营参数", "Operating Inputs")}</h2></div><p>{t("平均月租按2,900㎡ × 1.65元 × 365÷12", "Average rent: 2,900 sqm × RMB 1.65 × 365÷12")}</p></div>
           <div className="fields">
             <MoneyField accent="#ff5a36" hint={t("按365天折算；30天月份为143,550元", "365-day average; a 30-day month is RMB 143,550")} label={t("每月房租", "Monthly rent")} lang={lang} max={250_000} onChange={setRent} period={t("每月", "MONTHLY")} step={50} value={rent}/>
-            <MoneyField accent="#2c91ff" hint={t("含教练结算、能耗、运营和税费缓冲", "Coach pay, utilities, operations and tax buffer")} label={t("其他月成本", "Other monthly costs")} lang={lang} max={450_000} onChange={setOtherCosts} period={t("每月", "MONTHLY")} step={1_000} value={otherCosts}/>
+            <div className="field-card auto-total-card" style={{ "--accent": "#2c91ff" } as React.CSSProperties}>
+              <div className="field-heading"><div><label>{t("其他月成本", "Other monthly costs")}</label><p>{t("由下方16项待商议费用与1项已确认费用自动汇总", "Auto-summed from 16 negotiable items and one confirmed item below")}</p></div><span className="field-pill">{t("自动汇总", "AUTO TOTAL")}</span></div>
+              <div className="auto-total-value">{money.format(otherCosts).replace("CN¥", "¥")}</div>
+              <a href="#monthly-costs">{t("前往填写月成本明细 ↓", "Edit monthly cost details below ↓")}</a>
+            </div>
             <MoneyField accent="#97d700" hint={t("课程30万 + 场租假设6万", "RMB 300k coaching + RMB 60k court-rental assumption")} label={t("成熟月收入", "Mature monthly revenue")} lang={lang} max={900_000} onChange={setRevenue} period={t("每月", "MONTHLY")} step={5_000} value={revenue}/>
           </div>
           <aside className="cost-note"><div className="note-icon">i</div><div><strong>{t("成熟收入默认构成", "DEFAULT MATURE REVENUE")}</strong><p>{t("课程：4名教练 × 每人150小时 × 500元 = 30万元；场租：400个付费小时 × 150元 = 6万元。场租是待验证假设，不是现有订单。", "Coaching: 4 coaches × 150 hours × RMB 500 = RMB 300k. Court rental: 400 paid hours × RMB 150 = RMB 60k. Rental revenue is an assumption to validate, not an existing order book.")}</p></div></aside>
@@ -241,19 +251,24 @@ export default function Calculator() {
         <p className="cost-disclaimer">{t("注意：如果课程和散客订场使用同一小时，不能重复计入收入。签约前应在韵动吧记录周边3–5家室内场馆连续四周的价格、晚间满场率和周末满场率。", "Important: coaching and public rental cannot both be counted for the same court-hour. Before signing, track prices plus evening/weekend occupancy at 3–5 nearby indoor venues on Yundongba for four consecutive weeks.")}</p>
       </section>
 
-      <section className="monthly-cost-section">
-        <div className="section-title"><div><span>03</span><h2>{t("其他月成本明细", "Detailed Monthly Operating Costs")}</h2></div><p>{t(`默认合计 ${formatWan(monthlyBaseline, lang)}，不含房租`, `Default total ${formatWan(monthlyBaseline, lang)}, excluding rent`)}</p></div>
+      <section className="monthly-cost-section" id="monthly-costs">
+        <div className="section-title"><div><span>03</span><h2>{t("其他月成本明细", "Detailed Monthly Operating Costs")}</h2></div><p>{t(`当前合计 ${formatWan(otherCosts, lang)}；默认 ${formatWan(monthlyBaseline, lang)}`, `Current total ${formatWan(otherCosts, lang)}; default ${formatWan(monthlyBaseline, lang)}`)}</p></div>
         <div className="coach-strip">
           <div><span>{t("教练人数", "COACHES")}</span><strong>{t("4名", "4")}</strong></div><div><span>{t("人均月课时", "HOURS PER COACH")}</span><strong>{t("150小时", "150 hours")}</strong></div><div><span>{t("客户均价", "CUSTOMER RATE")}</span><strong>{t("500元/小时", "RMB 500/hour")}</strong></div><div><span>{t("教练结算", "COACH SESSION PAY")}</span><strong>{t("200元/小时", "RMB 200/hour")}</strong></div>
         </div>
         <div className="cost-audit-callout"><strong>{t("本轮已清除重复及无依据费用", "DUPLICATES AND UNSUPPORTED COSTS REMOVED")}</strong><p>{t("删除6,000元“基础电费”重复缓冲；将销售客服与高峰支援合并；删除未定义的4,000元用工机动金；成熟期营销由12,000元降为6,000元；固定税费10,000元改为按小规模纳税人1%口径暂留3,800元。所有未取得合同、账单或实测的数据均标为待验证。", "Removed the duplicated RMB 6,000 base-power buffer; merged sales/service with peak support; removed the undefined RMB 4,000 staffing buffer; reduced mature-month marketing from RMB 12,000 to RMB 6,000; and replaced the fixed RMB 10,000 tax buffer with a provisional RMB 3,800 based on a 1% small-taxpayer assumption. Every item without a contract, bill or measurement is marked for validation.")}</p></div>
         <div className="monthly-cost-table">
           <div className="monthly-cost-row monthly-cost-header"><span>{t("类别 / 支出项目", "CATEGORY / COST ITEM")}</span><span>{t("测算依据", "BASIS")}</span><span>{t("验证状态", "STATUS")}</span><span>{t("月金额", "MONTHLY")}</span></div>
-          {MONTHLY_COST_GROUPS.map((group) => <div className="monthly-cost-group" key={group.group}><div className="monthly-cost-group-title"><strong>{lang === "zh" ? group.group : group.groupEn}</strong><span>{t("小计", "Subtotal")} {formatWan(group.subtotal, lang)}</span></div>{group.rows.map((row) => <div className="monthly-cost-row" key={row.item}><span>{lang === "zh" ? row.item : row.itemEn}</span><span>{lang === "zh" ? row.basis : row.basisEn}</span><span className="status-tag">{lang === "zh" ? row.status : row.statusEn}</span><strong>{money.format(row.cost).replace("CN¥", "¥")}</strong></div>)}</div>)}
-          {monthlyAdjustment !== 0 && <div className="monthly-cost-row manual-adjustment"><span>{t("手动调整差额", "Manual adjustment")}</span><span>{t("修改上方“其他月成本”后自动补差", "Balances changes to the input above")}</span><span className="status-tag">{t("用户输入", "USER INPUT")}</span><strong className={monthlyAdjustment < 0 ? "negative" : ""}>{monthlyAdjustment > 0 ? "+" : "−"}{money.format(Math.abs(monthlyAdjustment)).replace("CN¥", "¥")}</strong></div>}
+          {MONTHLY_COST_GROUPS.map((group) => {
+            const subtotal = group.rows.reduce((sum, row) => sum + (costInputs[row.item] ?? 0), 0);
+            return <div className="monthly-cost-group" key={group.group}><div className="monthly-cost-group-title"><strong>{lang === "zh" ? group.group : group.groupEn}</strong><span>{t("小计", "Subtotal")} {formatWan(subtotal, lang)}</span></div>{group.rows.map((row) => {
+              const isFixed = row.status === "已确认上限";
+              return <div className={`monthly-cost-row ${isFixed ? "fixed-cost-row" : "editable-cost-row"}`} key={row.item}><span>{lang === "zh" ? row.item : row.itemEn}</span><span>{lang === "zh" ? row.basis : row.basisEn}</span><span className="status-tag">{lang === "zh" ? row.status : row.statusEn}</span>{isFixed ? <strong className="fixed-cost-value">{money.format(costInputs[row.item]).replace("CN¥", "¥")}<small>{t("固定", "FIXED")}</small></strong> : <label className="line-cost-input"><span>¥</span><input aria-label={t(`${row.item}月金额`, `${row.itemEn} monthly amount`)} min="0" step="100" type="number" value={costInputs[row.item]} onChange={(event) => updateCostInput(row.item, Number(event.target.value))}/></label>}</div>;
+            })}</div>;
+          })}
           <div className="monthly-cost-row monthly-cost-total"><span>{t("其他月成本工作预算", "WORKING OTHER-COST BUDGET")}</span><span>{t("不是已签约成本；待验证后替换", "Not contracted; replace as evidence arrives")}</span><span className="status-tag">{t("工作预算", "WORKING BUDGET")}</span><strong>{formatWan(otherCosts, lang)}</strong></div>
         </div>
-        <p className="cost-disclaimer">{t("目前只有租金、4名教练和股东值班补贴上限来自你方信息；教练200元/小时、空调旺季1.8万元、电力、保洁、平台、保险及税务口径都仍需合同或实测验证。企业所得税、外教个税/社保及可能的平台抽佣尚未计入。", "At present, only the rent, four-coach structure and shareholder allowance cap come from your information. Coach pay at RMB 200/hour, RMB 18k active-month AC electricity, power, cleaning, platform, insurance and tax treatment still require contracts or measurements. Corporate income tax, foreign-coach individual tax/social insurance and any platform commission are not yet included.")} <a href="https://zhejiang.chinatax.gov.cn/art/2025/2/28/art_25979_1465.html" rel="noreferrer" target="_blank">{t("税务总局：小规模纳税人1%政策执行至2027年底", "SAT: 1% small-taxpayer policy through 2027")}</a></p>
+        <p className="cost-disclaimer">{t("浅蓝色金额框均可直接填写，修改后将自动重算分类小计、其他月成本、利润及回本周期；恢复默认值按钮可一键还原。股东值班补贴上限已确认，暂锁定为5,000元。目前教练200元/小时、空调旺季1.8万元、电力、保洁、平台、保险及税务口径都仍需合同或实测验证。企业所得税、外教个税/社保及可能的平台抽佣尚未计入。", "Every pale-blue amount field is editable. Changes immediately recalculate category subtotals, other monthly costs, profit and payback; Reset restores all defaults. The confirmed shareholder allowance cap is locked at RMB 5,000. Coach pay at RMB 200/hour, RMB 18k active-month AC electricity, power, cleaning, platform, insurance and tax treatment still require contracts or measurements. Corporate income tax, foreign-coach individual tax/social insurance and any platform commission are not yet included.")} <a href="https://zhejiang.chinatax.gov.cn/art/2025/2/28/art_25979_1465.html" rel="noreferrer" target="_blank">{t("税务总局：小规模纳税人1%政策执行至2027年底", "SAT: 1% small-taxpayer policy through 2027")}</a></p>
       </section>
 
       <section className="construction-section">

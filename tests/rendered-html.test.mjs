@@ -28,6 +28,9 @@ test("server-renders the tennis profit calculator", async () => {
   assert.match(html, /工程预算复核/);
   assert.match(html, /其他月成本明细/);
   assert.match(html, /4名教练课时结算/);
+  assert.match(html, /4名教练课时结算月金额/);
+  assert.match(html, /前往填写月成本明细/);
+  assert.match(html, /浅蓝色金额框均可直接填写/);
   assert.match(html, /600小时 × 暂定200元/);
   assert.match(html, /6万元场租假设从哪里来/);
   assert.match(html, /English/);
@@ -44,6 +47,9 @@ test("keeps the core assumptions and formula explicit", async () => {
 
   assert.match(calculator, /rent: 145_544/);
   assert.match(calculator, /otherCosts: 166_760/);
+  assert.match(calculator, /INITIAL_MONTHLY_COSTS/);
+  assert.match(calculator, /updateCostInput/);
+  assert.match(calculator, /isFixed/);
   assert.match(calculator, /4名教练课时结算/);
   assert.match(calculator, /股东运营值班补贴/);
   assert.match(calculator, /空调电费（全年均摊）/);
