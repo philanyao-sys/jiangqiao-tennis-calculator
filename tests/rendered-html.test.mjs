@@ -19,7 +19,7 @@ test("server-renders the tennis profit calculator", async () => {
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
 
   const html = await response.text();
-  assert.match(html, /<title>华漕四片室内网球场 · 盈亏计算器<\/title>/);
+  assert.match(html, /<title>华漕四片室内网球场 · Bilingual Profit Calculator<\/title>/);
   assert.match(html, /输入经营参数/);
   assert.match(html, /预计实际回本周期/);
   assert.match(html, /26\.7 个月/);
@@ -27,6 +27,8 @@ test("server-renders the tennis profit calculator", async () => {
   assert.match(html, /其他月成本明细/);
   assert.match(html, /4名教练课时结算/);
   assert.match(html, /4人 × 150小时 × 200元/);
+  assert.match(html, /6万元场租假设从哪里来/);
+  assert.match(html, /English/);
   assert.match(html, /项目总启动资金/);
   assert.doesNotMatch(html, /Your site is taking shape|react-loading-skeleton/);
 });
@@ -43,6 +45,8 @@ test("keeps the core assumptions and formula explicit", async () => {
   assert.match(calculator, /4名教练课时结算/);
   assert.match(calculator, /股东运营值班补贴/);
   assert.match(calculator, /8台10匹空调电费/);
+  assert.match(calculator, /Where the RMB 60k Rental Assumption Comes From/);
+  assert.match(calculator, /400 paid hours × RMB 150/);
   assert.match(calculator, /revenue: 360_000/);
   assert.match(calculator, /nonConstructionStartup: 1_080_000/);
   assert.match(calculator, /rentCashMonths: 6/);
