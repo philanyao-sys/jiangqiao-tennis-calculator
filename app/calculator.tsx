@@ -5,12 +5,16 @@ import { useMemo, useState } from "react";
 const DEFAULTS = {
   rent: 145_544,
   otherCosts: 166_760,
-  revenue: 360_000,
   rentCashMonths: 6,
   nonConstructionStartup: 1_080_000,
   coachingHours: 600,
   courseRate: 500,
   coachSettlement: 120_000,
+  operatingDays: 30,
+  openingHours: 14,
+  courtCount: 4,
+  courtDayRevenue: 1_050,
+  redundancyRate: 10,
 };
 
 const BASE_CONSTRUCTION_ROWS = [
@@ -142,11 +146,21 @@ function MoneyField({ label, hint, period, value, onChange, max, step, accent, l
   );
 }
 
+type MiniFieldProps = { label: string; hint: string; suffix: string; value: number; step?: number; max?: number; onChange: (value: number) => void };
+
+function MiniField({ label, hint, suffix, value, step = 1, max, onChange }: MiniFieldProps) {
+  return <label className="mini-field"><span>{label}</span><div><input aria-label={label} max={max} min="0" step={step} type="number" value={value} onChange={(event) => onChange(Math.max(0, Math.min(max ?? Number.POSITIVE_INFINITY, Number(event.target.value) || 0)))}/><b>{suffix}</b></div><small>{hint}</small></label>;
+}
+
 export default function Calculator() {
   const [lang, setLang] = useState<Language>("zh");
   const [rent, setRent] = useState(DEFAULTS.rent);
   const [costInputs, setCostInputs] = useState<Record<string, number>>(() => ({ ...INITIAL_MONTHLY_COSTS }));
-  const [revenue, setRevenue] = useState(DEFAULTS.revenue);
+  const [coachingHours, setCoachingHours] = useState(DEFAULTS.coachingHours);
+  const [courseRate, setCourseRate] = useState(DEFAULTS.courseRate);
+  const [operatingDays, setOperatingDays] = useState(DEFAULTS.operatingDays);
+  const [courtDayRevenue, setCourtDayRevenue] = useState(DEFAULTS.courtDayRevenue);
+  const [redundancyRate, setRedundancyRate] = useState(DEFAULTS.redundancyRate);
   const [slabRequired, setSlabRequired] = useState(false);
   const [constructionBudget, setConstructionBudget] = useState(1_250_000);
 
@@ -158,6 +172,13 @@ export default function Calculator() {
   const otherCosts = Object.values(costInputs).reduce((sum, cost) => sum + cost, 0);
   const coachSettlement = costInputs["4名教练课时结算"] ?? 0;
   const updateCostInput = (item: string, value: number) => setCostInputs((current) => ({ ...current, [item]: Math.max(0, value || 0) }));
+  const totalCourtHours = DEFAULTS.courtCount * DEFAULTS.openingHours * operatingDays;
+  const availableCourtHours = Math.max(0, totalCourtHours - coachingHours);
+  const availableCourtRatio = totalCourtHours > 0 ? availableCourtHours / totalCourtHours : 0;
+  const rentalRevenueBeforeBuffer = courtDayRevenue * DEFAULTS.courtCount * operatingDays * availableCourtRatio;
+  const rentalRevenue = Math.round(rentalRevenueBeforeBuffer * (1 - Math.min(100, redundancyRate) / 100));
+  const courseRevenue = coachingHours * courseRate;
+  const revenue = courseRevenue + rentalRevenue;
 
   const results = useMemo(() => {
     const totalCosts = rent + otherCosts;
@@ -174,7 +195,7 @@ export default function Calculator() {
     return { ...scenario, revenue: scenarioRevenue, net: scenarioNet, payback: scenarioNet > 0 ? results.initialInvestment / scenarioNet : Number.POSITIVE_INFINITY };
   });
 
-  const reset = () => { setRent(DEFAULTS.rent); setCostInputs({ ...INITIAL_MONTHLY_COSTS }); setRevenue(DEFAULTS.revenue); setSlabRequired(false); setConstructionBudget(1_250_000); };
+  const reset = () => { setRent(DEFAULTS.rent); setCostInputs({ ...INITIAL_MONTHLY_COSTS }); setCoachingHours(DEFAULTS.coachingHours); setCourseRate(DEFAULTS.courseRate); setOperatingDays(DEFAULTS.operatingDays); setCourtDayRevenue(DEFAULTS.courtDayRevenue); setRedundancyRate(DEFAULTS.redundancyRate); setSlabRequired(false); setConstructionBudget(1_250_000); };
   const setFloorMode = (required: boolean) => { setSlabRequired(required); setConstructionBudget(required ? 1_388_000 : 1_250_000); };
   const costShare = revenue > 0 ? Math.min(100, results.totalCosts / revenue * 100) : 100;
   const knownSubtotal = slabRequired ? 628_000 : 460_000;
@@ -216,9 +237,13 @@ export default function Calculator() {
               <div className="auto-total-value">{money.format(otherCosts).replace("CN¥", "¥")}</div>
               <a href="#monthly-costs">{t("前往填写月成本明细 ↓", "Edit monthly cost details below ↓")}</a>
             </div>
-            <MoneyField accent="#97d700" hint={t("课程30万 + 场租假设6万", "RMB 300k coaching + RMB 60k court-rental assumption")} label={t("成熟月收入", "Mature monthly revenue")} lang={lang} max={900_000} onChange={setRevenue} period={t("每月", "MONTHLY")} step={5_000} value={revenue}/>
+            <div className="field-card auto-total-card" style={{ "--accent": "#97d700" } as React.CSSProperties}>
+              <div className="field-heading"><div><label>{t("成熟月收入", "Mature monthly revenue")}</label><p>{t("课程收入＋扣除上课占用及冗余后的场租收入", "Coaching plus rental revenue after class-time and redundancy deductions")}</p></div><span className="field-pill">{t("自动汇总", "AUTO TOTAL")}</span></div>
+              <div className="auto-total-value">{money.format(revenue).replace("CN¥", "¥")}</div>
+              <a href="#rental-revenue">{t("调整收入模型 ↓", "Edit revenue model below ↓")}</a>
+            </div>
           </div>
-          <aside className="cost-note"><div className="note-icon">i</div><div><strong>{t("成熟收入默认构成", "DEFAULT MATURE REVENUE")}</strong><p>{t("课程：4名教练 × 每人150小时 × 500元 = 30万元；场租：400个付费小时 × 150元 = 6万元。场租是待验证假设，不是现有订单。", "Coaching: 4 coaches × 150 hours × RMB 500 = RMB 300k. Court rental: 400 paid hours × RMB 150 = RMB 60k. Rental revenue is an assumption to validate, not an existing order book.")}</p></div></aside>
+          <aside className="cost-note"><div className="note-icon">i</div><div><strong>{t("成熟收入默认构成", "DEFAULT MATURE REVENUE")}</strong><p>{t(`课程 ${formatWan(courseRevenue, lang)}＋场租 ${formatWan(rentalRevenue, lang)}＝${formatWan(revenue, lang)}。场租已经扣除${number.format(coachingHours)}个上课小时，并预留${number.format(redundancyRate)}%冗余。`, `Coaching ${formatWan(courseRevenue, lang)} + rental ${formatWan(rentalRevenue, lang)} = ${formatWan(revenue, lang)}. Rental revenue deducts ${number.format(coachingHours)} coaching hours and a ${number.format(redundancyRate)}% redundancy buffer.`)}</p></div></aside>
         </div>
 
         <aside className={`results-panel ${results.net <= 0 ? "is-loss" : ""}`}>
@@ -239,22 +264,38 @@ export default function Calculator() {
         </aside>
       </section>
 
-      <section className="rental-section">
-        <div className="section-title"><div><span>02</span><h2>{t("6万元场租假设从哪里来", "Where the RMB 60k Rental Assumption Comes From")}</h2></div><p>{t("这是经营假设，不是已验证收入", "Planning assumption, not validated revenue")}</p></div>
-        <div className="rental-formula">
-          <div><span>{t("理论月容量", "THEORETICAL CAPACITY")}</span><strong>1,680h</strong><small>{t("4片 × 14小时 × 30天", "4 courts × 14 hours × 30 days")}</small></div>
-          <b>−</b><div><span>{t("教练占用", "COACHING USE")}</span><strong>600h</strong><small>{t("课程收入30万元", "RMB 300k coaching revenue")}</small></div>
-          <b>=</b><div><span>{t("剩余可售时段", "REMAINING CAPACITY")}</span><strong>1,080h</strong><small>{t("尚未考虑维修和活动封场", "Before maintenance/event closures")}</small></div>
+      <section className="rental-section" id="rental-revenue">
+        <div className="section-title"><div><span>02</span><h2>{t("课程与场租收入模型", "Coaching & Court-rental Revenue Model")}</h2></div><p>{t("先扣除上课占用，再计算场租", "Coaching time is deducted before rental revenue")}</p></div>
+        <div className="benchmark-switch" role="group" aria-label={t("场租收入参考", "Court-rental revenue benchmark")}>
+          <button className={courtDayRevenue === 900 ? "active" : ""} onClick={() => setCourtDayRevenue(900)} type="button"><span>{t("MJ Tennis参考", "MJ Tennis reference")}</span><strong>¥900 / {t("片·天", "court-day")}</strong><small>{t("按两片合计1,800元/天折算", "RMB 1,800/day across two courts")}</small></button>
+          <button className={courtDayRevenue === 1_050 ? "active" : ""} onClick={() => setCourtDayRevenue(1_050)} type="button"><span>{t("混合基准", "Blended base")}</span><strong>¥1,050 / {t("片·天", "court-day")}</strong><small>{t("两项观察值的中位口径", "Midpoint of the two observations")}</small></button>
+          <button className={courtDayRevenue === 1_200 ? "active" : ""} onClick={() => setCourtDayRevenue(1_200)} type="button"><span>{t("畅打参考", "Unlimited-play reference")}</span><strong>¥1,200 / {t("片·天", "court-day")}</strong><small>{t("80元/人/2小时的观察结果", "Observed at RMB 80/person/2 hours")}</small></button>
         </div>
-        <div className="rental-assumption"><div><span>{t("基准场租收入", "BASE RENTAL REVENUE")}</span><strong>400h × ¥150 = ¥60,000</strong></div><p>{t("相当于卖出剩余时段的37%，总场地利用率约60%。清除重复费用后，工作预算下成熟月约余4.77万元；但多数运营费用仍待合同或实测验证。", "This sells 37% of remaining hours and produces roughly 60% total court utilisation. After removing duplicate costs, the working budget leaves about RMB 47.7k in a mature month; most operating costs still require contract or measured validation.")}</p></div>
-        <div className="rental-scenarios"><div><span>{t("保守", "Conservative")}</span><strong>216h × ¥150 = ¥32,400</strong><small>{t("剩余时段售出20%", "20% of remaining hours sold")}</small></div><div className="active"><span>{t("基准", "Base")}</span><strong>400h × ¥150 = ¥60,000</strong><small>{t("剩余时段售出37%", "37% of remaining hours sold")}</small></div><div><span>{t("积极", "Upside")}</span><strong>540h × ¥150 = ¥81,000</strong><small>{t("剩余时段售出50%", "50% of remaining hours sold")}</small></div></div>
-        <p className="cost-disclaimer">{t("注意：如果课程和散客订场使用同一小时，不能重复计入收入。签约前应在韵动吧记录周边3–5家室内场馆连续四周的价格、晚间满场率和周末满场率。", "Important: coaching and public rental cannot both be counted for the same court-hour. Before signing, track prices plus evening/weekend occupancy at 3–5 nearby indoor venues on Yundongba for four consecutive weeks.")}</p>
+        <div className="revenue-input-grid">
+          <MiniField hint={t("可直接替换为实收数据", "Replace with actual receipts")} label={t("满日单片收入", "Revenue per full court-day")} onChange={setCourtDayRevenue} step={50} suffix={t("元", "RMB")} value={courtDayRevenue}/>
+          <MiniField hint={t("4名教练合计", "Total for four coaches")} label={t("月上课占用", "Monthly coaching use")} onChange={setCoachingHours} step={10} suffix={t("小时", "hours")} value={coachingHours}/>
+          <MiniField hint={t("客户实际成交均价", "Average realised customer rate")} label={t("课程收费", "Coaching rate")} onChange={setCourseRate} step={10} suffix={t("元/小时", "RMB/hour")} value={courseRate}/>
+          <MiniField hint={t("维修、活动、排期碎片及空置", "Maintenance, events, schedule gaps and vacancy")} label={t("冗余折减", "Redundancy haircut")} max={100} onChange={setRedundancyRate} suffix="%" value={redundancyRate}/>
+          <MiniField hint={t("默认按自然月30天", "Default: 30-day month")} label={t("每月营业天数", "Operating days/month")} max={31} onChange={setOperatingDays} suffix={t("天", "days")} value={operatingDays}/>
+        </div>
+        <div className="rental-formula">
+          <div><span>{t("理论月容量", "THEORETICAL CAPACITY")}</span><strong>{number.format(totalCourtHours)}h</strong><small>{t(`4片 × 14小时 × ${operatingDays}天`, `4 courts × 14 hours × ${operatingDays} days`)}</small></div>
+          <b>−</b><div><span>{t("教练占用", "COACHING USE")}</span><strong>{number.format(coachingHours)}h</strong><small>{t(`课程收入 ${formatWan(courseRevenue, lang)}`, `Coaching revenue ${formatWan(courseRevenue, lang)}`)}</small></div>
+          <b>=</b><div><span>{t("剩余可售时段", "REMAINING CAPACITY")}</span><strong>{number.format(availableCourtHours)}h</strong><small>{number.format(availableCourtRatio * 100)}% {t("容量可用于场租", "of capacity remains for rental")}</small></div>
+        </div>
+        <div className="revenue-result-grid">
+          <div><span>{t("未折减场租", "RENTAL BEFORE HAIRCUT")}</span><strong>{formatWan(rentalRevenueBeforeBuffer, lang)}</strong><small>{number.format(courtDayRevenue)} × 4 × {operatingDays} × {number.format(availableCourtRatio * 100)}%</small></div>
+          <div><span>{t(`扣除${redundancyRate}%冗余后场租`, `RENTAL AFTER ${redundancyRate}% HAIRCUT`)}</span><strong>{formatWan(rentalRevenue, lang)}</strong><small>{t("已去除上课时间，不重复计算", "Coaching time removed; no double-counting")}</small></div>
+          <div className="active"><span>{t("成熟月总收入", "TOTAL MATURE REVENUE")}</span><strong>{formatWan(revenue, lang)}</strong><small>{formatWan(courseRevenue, lang)} + {formatWan(rentalRevenue, lang)}</small></div>
+        </div>
+        <div className="cost-audit-callout revenue-warning"><strong>{t("MJ Tennis数据口径仍需确认", "MJ TENNIS FIGURE STILL NEEDS RECONCILIATION")}</strong><p>{t("若两片场真的在8:00–22:00按200元/小时全部订满，理论收入应为5,600元/天；1,800元/天只相当于9个付费场地小时、利用率约32%。为避免虚高，本模型把你提供的实际观察值按900元/片/天录入，而没有按“全部订满”的理论值计算。", "If two courts were genuinely full from 08:00–22:00 at RMB 200/hour, theoretical revenue would be RMB 5,600/day. RMB 1,800/day represents only nine paid court-hours, or about 32% utilisation. To avoid overstating revenue, this model records your observed figure as RMB 900 per court-day instead of using the theoretical full-booking figure.")}</p></div>
+        <p className="cost-disclaimer">{t("计算口径：满日单片收入 × 4片 × 营业天数 ×（剩余场地小时÷理论场地小时）×（1－冗余折减）。这是将市场观察值按可出租时间同比缩减的规划模型；正式决策前仍应取得连续四周的韵动吧订单或场馆流水。", "Formula: revenue per full court-day × four courts × operating days × (remaining court-hours ÷ theoretical court-hours) × (1 − redundancy haircut). This scales observed market revenue by rentable time; obtain four consecutive weeks of Yundongba bookings or venue receipts before making the final decision.")}</p>
       </section>
 
       <section className="monthly-cost-section" id="monthly-costs">
         <div className="section-title"><div><span>03</span><h2>{t("其他月成本明细", "Detailed Monthly Operating Costs")}</h2></div><p>{t(`当前合计 ${formatWan(otherCosts, lang)}；默认 ${formatWan(monthlyBaseline, lang)}`, `Current total ${formatWan(otherCosts, lang)}; default ${formatWan(monthlyBaseline, lang)}`)}</p></div>
         <div className="coach-strip">
-          <div><span>{t("教练人数", "COACHES")}</span><strong>{t("4名", "4")}</strong></div><div><span>{t("人均月课时", "HOURS PER COACH")}</span><strong>{t("150小时", "150 hours")}</strong></div><div><span>{t("客户均价", "CUSTOMER RATE")}</span><strong>{t("500元/小时", "RMB 500/hour")}</strong></div><div><span>{t("教练结算", "COACH SESSION PAY")}</span><strong>{t("200元/小时", "RMB 200/hour")}</strong></div>
+          <div><span>{t("教练人数", "COACHES")}</span><strong>{t("4名", "4")}</strong></div><div><span>{t("人均月课时", "HOURS PER COACH")}</span><strong>{number.format(coachingHours / 4)}{t("小时", " hours")}</strong></div><div><span>{t("客户均价", "CUSTOMER RATE")}</span><strong>{number.format(courseRate)}{t("元/小时", " RMB/hour")}</strong></div><div><span>{t("教练结算", "COACH SESSION PAY")}</span><strong>{number.format(coachingHours > 0 ? coachSettlement / coachingHours : 0)}{t("元/小时", " RMB/hour")}</strong></div>
         </div>
         <div className="cost-audit-callout"><strong>{t("本轮已清除重复及无依据费用", "DUPLICATES AND UNSUPPORTED COSTS REMOVED")}</strong><p>{t("删除6,000元“基础电费”重复缓冲；将销售客服与高峰支援合并；删除未定义的4,000元用工机动金；成熟期营销由12,000元降为6,000元；固定税费10,000元改为按小规模纳税人1%口径暂留3,800元。所有未取得合同、账单或实测的数据均标为待验证。", "Removed the duplicated RMB 6,000 base-power buffer; merged sales/service with peak support; removed the undefined RMB 4,000 staffing buffer; reduced mature-month marketing from RMB 12,000 to RMB 6,000; and replaced the fixed RMB 10,000 tax buffer with a provisional RMB 3,800 based on a 1% small-taxpayer assumption. Every item without a contract, bill or measurement is marked for validation.")}</p></div>
         <div className="monthly-cost-table">
@@ -263,7 +304,8 @@ export default function Calculator() {
             const subtotal = group.rows.reduce((sum, row) => sum + (costInputs[row.item] ?? 0), 0);
             return <div className="monthly-cost-group" key={group.group}><div className="monthly-cost-group-title"><strong>{lang === "zh" ? group.group : group.groupEn}</strong><span>{t("小计", "Subtotal")} {formatWan(subtotal, lang)}</span></div>{group.rows.map((row) => {
               const isFixed = row.status === "已确认上限";
-              return <div className={`monthly-cost-row ${isFixed ? "fixed-cost-row" : "editable-cost-row"}`} key={row.item}><span>{lang === "zh" ? row.item : row.itemEn}</span><span>{lang === "zh" ? row.basis : row.basisEn}</span><span className="status-tag">{lang === "zh" ? row.status : row.statusEn}</span>{isFixed ? <strong className="fixed-cost-value">{money.format(costInputs[row.item]).replace("CN¥", "¥")}<small>{t("固定", "FIXED")}</small></strong> : <label className="line-cost-input"><span>¥</span><input aria-label={t(`${row.item}月金额`, `${row.itemEn} monthly amount`)} min="0" step="100" type="number" value={costInputs[row.item]} onChange={(event) => updateCostInput(row.item, Number(event.target.value))}/></label>}</div>;
+              const basis = row.item === "4名教练课时结算" ? t(`${number.format(coachingHours)}小时 × 当前约${number.format(coachingHours > 0 ? coachSettlement / coachingHours : 0)}元`, `${number.format(coachingHours)} hours × current approx. RMB ${number.format(coachingHours > 0 ? coachSettlement / coachingHours : 0)}`) : (lang === "zh" ? row.basis : row.basisEn);
+              return <div className={`monthly-cost-row ${isFixed ? "fixed-cost-row" : "editable-cost-row"}`} key={row.item}><span>{lang === "zh" ? row.item : row.itemEn}</span><span>{basis}</span><span className="status-tag">{lang === "zh" ? row.status : row.statusEn}</span>{isFixed ? <strong className="fixed-cost-value">{money.format(costInputs[row.item]).replace("CN¥", "¥")}<small>{t("固定", "FIXED")}</small></strong> : <label className="line-cost-input"><span>¥</span><input aria-label={t(`${row.item}月金额`, `${row.itemEn} monthly amount`)} min="0" step="100" type="number" value={costInputs[row.item]} onChange={(event) => updateCostInput(row.item, Number(event.target.value))}/></label>}</div>;
             })}</div>;
           })}
           <div className="monthly-cost-row monthly-cost-total"><span>{t("其他月成本工作预算", "WORKING OTHER-COST BUDGET")}</span><span>{t("不是已签约成本；待验证后替换", "Not contracted; replace as evidence arrives")}</span><span className="status-tag">{t("工作预算", "WORKING BUDGET")}</span><strong>{formatWan(otherCosts, lang)}</strong></div>
