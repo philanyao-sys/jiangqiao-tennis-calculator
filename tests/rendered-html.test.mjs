@@ -31,9 +31,11 @@ test("server-renders the tennis profit calculator", async () => {
   assert.match(html, /按图片批注共调减19万元/);
   assert.match(html, /其他月成本明细/);
   assert.match(html, /4名教练课时结算/);
-  assert.match(html, /4名教练课时结算月金额/);
+  assert.match(html, /教练月总课时（可修改）/);
+  assert.match(html, /教练课时结算单价/);
+  assert.match(html, /公式联动/);
   assert.match(html, /前往填写月成本明细/);
-  assert.match(html, /浅蓝色金额框均可直接填写/);
+  assert.match(html, /教练团队成本已改为“月总课时 × 课时结算单价”自动计算/);
   assert.match(html, /课程与场租收入模型/);
   assert.match(html, /满日单片收入/);
   assert.match(html, /冗余折减/);
@@ -69,6 +71,8 @@ test("keeps the core assumptions and formula explicit", async () => {
   assert.match(calculator, /Coaching & Court-rental Revenue Model/);
   assert.match(calculator, /courtDayRevenue: 1_050/);
   assert.match(calculator, /redundancyRate: 10/);
+  assert.match(calculator, /coachHourlyPay: 200/);
+  assert.match(calculator, /coachingHours \* coachHourlyPay/);
   assert.match(calculator, /totalCourtHours - coachingHours/);
   assert.match(calculator, /courseRevenue \+ rentalRevenue/);
   assert.match(calculator, /setConstructionBudget\(1_060_000\)/);

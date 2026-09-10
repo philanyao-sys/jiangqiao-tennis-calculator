@@ -10,7 +10,7 @@ const DEFAULTS = {
   refundReserve: 100_000,
   coachingHours: 600,
   courseRate: 500,
-  coachSettlement: 120_000,
+  coachHourlyPay: 200,
   operatingDays: 30,
   openingHours: 14,
   courtCount: 4,
@@ -180,10 +180,10 @@ function MoneyField({ label, hint, period, value, onChange, max, step, accent, l
   );
 }
 
-type MiniFieldProps = { label: string; hint: string; suffix: string; value: number; step?: number; max?: number; onChange: (value: number) => void };
+type MiniFieldProps = { id?: string; label: string; hint: string; suffix: string; value: number; step?: number; max?: number; onChange: (value: number) => void };
 
-function MiniField({ label, hint, suffix, value, step = 1, max, onChange }: MiniFieldProps) {
-  return <label className="mini-field"><span>{label}</span><div><input aria-label={label} max={max} min="0" step={step} type="number" value={value} onChange={(event) => onChange(Math.max(0, Math.min(max ?? Number.POSITIVE_INFINITY, Number(event.target.value) || 0)))}/><b>{suffix}</b></div><small>{hint}</small></label>;
+function MiniField({ id, label, hint, suffix, value, step = 1, max, onChange }: MiniFieldProps) {
+  return <label className="mini-field" id={id}><span>{label}</span><div><input aria-label={label} max={max} min="0" step={step} type="number" value={value} onChange={(event) => onChange(Math.max(0, Math.min(max ?? Number.POSITIVE_INFINITY, Number(event.target.value) || 0)))}/><b>{suffix}</b></div><small>{hint}</small></label>;
 }
 
 export default function Calculator() {
@@ -192,6 +192,7 @@ export default function Calculator() {
   const [costInputs, setCostInputs] = useState<Record<string, number>>(() => ({ ...INITIAL_MONTHLY_COSTS }));
   const [coachingHours, setCoachingHours] = useState(DEFAULTS.coachingHours);
   const [courseRate, setCourseRate] = useState(DEFAULTS.courseRate);
+  const [coachHourlyPay, setCoachHourlyPay] = useState(DEFAULTS.coachHourlyPay);
   const [operatingDays, setOperatingDays] = useState(DEFAULTS.operatingDays);
   const [courtDayRevenue, setCourtDayRevenue] = useState(DEFAULTS.courtDayRevenue);
   const [redundancyRate, setRedundancyRate] = useState(DEFAULTS.redundancyRate);
@@ -205,8 +206,9 @@ export default function Calculator() {
     ? { ...row, item: "混凝土地基、找平及面层前处理", itemEn: "New concrete base, levelling and surface preparation", basis: "2,400㎡ × 70元 + 养护处理", basisEn: "2,400 sqm × RMB 70 plus curing/preparation", cost: 198_000 }
     : row);
   const recommendedConstruction = constructionRows.reduce((sum, row) => sum + row.cost, 0);
-  const otherCosts = Object.values(costInputs).reduce((sum, cost) => sum + cost, 0);
-  const coachSettlement = costInputs["4名教练课时结算"] ?? 0;
+  const coachSettlement = coachingHours * coachHourlyPay;
+  const monthlyCostFor = (item: string) => item === "4名教练课时结算" ? coachSettlement : (costInputs[item] ?? 0);
+  const otherCosts = Object.keys(costInputs).reduce((sum, item) => sum + monthlyCostFor(item), 0);
   const updateCostInput = (item: string, value: number) => setCostInputs((current) => ({ ...current, [item]: Math.max(0, value || 0) }));
   const totalCourtHours = DEFAULTS.courtCount * DEFAULTS.openingHours * operatingDays;
   const availableCourtHours = Math.max(0, totalCourtHours - coachingHours);
@@ -235,7 +237,7 @@ export default function Calculator() {
     return { ...scenario, revenue: scenarioRevenue, net: scenarioNet, payback: scenarioNet > 0 ? results.initialInvestment / scenarioNet : Number.POSITIVE_INFINITY };
   });
 
-  const reset = () => { setRent(DEFAULTS.rent); setCostInputs({ ...INITIAL_MONTHLY_COSTS }); setCoachingHours(DEFAULTS.coachingHours); setCourseRate(DEFAULTS.courseRate); setOperatingDays(DEFAULTS.operatingDays); setCourtDayRevenue(DEFAULTS.courtDayRevenue); setRedundancyRate(DEFAULTS.redundancyRate); setStartupInputs({ ...INITIAL_STARTUP_COSTS }); setOperatingReserve(DEFAULTS.operatingReserve); setSlabRequired(false); setConstructionBudget(1_060_000); };
+  const reset = () => { setRent(DEFAULTS.rent); setCostInputs({ ...INITIAL_MONTHLY_COSTS }); setCoachingHours(DEFAULTS.coachingHours); setCourseRate(DEFAULTS.courseRate); setCoachHourlyPay(DEFAULTS.coachHourlyPay); setOperatingDays(DEFAULTS.operatingDays); setCourtDayRevenue(DEFAULTS.courtDayRevenue); setRedundancyRate(DEFAULTS.redundancyRate); setStartupInputs({ ...INITIAL_STARTUP_COSTS }); setOperatingReserve(DEFAULTS.operatingReserve); setSlabRequired(false); setConstructionBudget(1_060_000); };
   const setFloorMode = (required: boolean) => { setSlabRequired(required); setConstructionBudget(required ? 1_198_000 : 1_060_000); };
   const costShare = revenue > 0 ? Math.min(100, results.totalCosts / revenue * 100) : 100;
   const knownSubtotal = slabRequired ? 538_000 : 370_000;
@@ -262,7 +264,7 @@ export default function Calculator() {
         <div className="eyebrow"><span/> {t("华漕华夏路 · 四片室内网球场", "HUAXIA ROAD, HUACAO · FOUR INDOOR COURTS")}</div>
         <h1>{t("投入与回本", "Investment & Payback")}<br/><em>{t("重新算清。", "Made Clear.")}</em></h1>
         <p>{t("基于现场视频、总面积2,900㎡、四片场及500㎡公共区域建立的投资模型。", "An investment model based on the site video, 2,900 sqm total area, four courts and a 500 sqm common area.")}</p>
-        <div className="site-facts"><span><b>2,900㎡</b> {t("总面积", "TOTAL AREA")}</span><span><b>¥1.65</b> {t("每㎡/天租金", "PER SQM / DAY")}</span><span><b>¥145,544</b> {t("平均月租", "AVG. MONTHLY RENT")}</span><span><b>4</b> {t("名教练", "COACHES")}</span><span><b>600h</b> {t("月授课", "COACHING / MONTH")}</span></div>
+        <div className="site-facts"><span><b>2,900㎡</b> {t("总面积", "TOTAL AREA")}</span><span><b>¥1.65</b> {t("每㎡/天租金", "PER SQM / DAY")}</span><span><b>¥145,544</b> {t("平均月租", "AVG. MONTHLY RENT")}</span><span><b>4</b> {t("名教练", "COACHES")}</span><a href="#coach-hours"><b>{number.format(coachingHours)}h</b> {t("月授课 · 可修改", "COACHING / MONTH · EDITABLE")}</a></div>
       </section>
 
       <section className="video-audit">
@@ -280,7 +282,7 @@ export default function Calculator() {
           <div className="fields">
             <MoneyField accent="#ff5a36" hint={t("按365天折算；30天月份为143,550元", "365-day average; a 30-day month is RMB 143,550")} label={t("每月房租", "Monthly rent")} lang={lang} max={250_000} onChange={setRent} period={t("每月", "MONTHLY")} step={50} value={rent}/>
             <div className="field-card auto-total-card" style={{ "--accent": "#2c91ff" } as React.CSSProperties}>
-              <div className="field-heading"><div><label>{t("其他月成本", "Other monthly costs")}</label><p>{t("由下方16项待商议费用与1项已确认费用自动汇总", "Auto-summed from 16 negotiable items and one confirmed item below")}</p></div><span className="field-pill">{t("自动汇总", "AUTO TOTAL")}</span></div>
+              <div className="field-heading"><div><label>{t("其他月成本", "Other monthly costs")}</label><p>{t("15项可填金额＋教练课时公式＋1项已确认费用", "15 editable amounts + coach-hours formula + one confirmed item")}</p></div><span className="field-pill">{t("自动汇总", "AUTO TOTAL")}</span></div>
               <div className="auto-total-value">{money.format(otherCosts).replace("CN¥", "¥")}</div>
               <a href="#monthly-costs">{t("前往填写月成本明细 ↓", "Edit monthly cost details below ↓")}</a>
             </div>
@@ -319,8 +321,9 @@ export default function Calculator() {
           <button className={courtDayRevenue === 1_200 ? "active" : ""} onClick={() => setCourtDayRevenue(1_200)} type="button"><span>{t("畅打参考", "Unlimited-play reference")}</span><strong>¥1,200 / {t("片·天", "court-day")}</strong><small>{t("80元/人/2小时的观察结果", "Observed at RMB 80/person/2 hours")}</small></button>
         </div>
         <div className="revenue-input-grid">
+          <MiniField id="coach-hours" hint={t("4名教练合计；确认后直接替换600", "Total for four coaches; replace 600 after confirmation")} label={t("教练月总课时（可修改）", "Total coach-hours/month (editable)")} max={totalCourtHours} onChange={setCoachingHours} step={10} suffix={t("小时", "hours")} value={coachingHours}/>
+          <MiniField hint={t("随月总课时自动生成教练成本", "Automatically generates total coaching cost")} label={t("教练课时结算单价", "Coach settlement rate")} onChange={setCoachHourlyPay} step={10} suffix={t("元/小时", "RMB/hour")} value={coachHourlyPay}/>
           <MiniField hint={t("可直接替换为实收数据", "Replace with actual receipts")} label={t("满日单片收入", "Revenue per full court-day")} onChange={setCourtDayRevenue} step={50} suffix={t("元", "RMB")} value={courtDayRevenue}/>
-          <MiniField hint={t("4名教练合计", "Total for four coaches")} label={t("月上课占用", "Monthly coaching use")} onChange={setCoachingHours} step={10} suffix={t("小时", "hours")} value={coachingHours}/>
           <MiniField hint={t("客户实际成交均价", "Average realised customer rate")} label={t("课程收费", "Coaching rate")} onChange={setCourseRate} step={10} suffix={t("元/小时", "RMB/hour")} value={courseRate}/>
           <MiniField hint={t("维修、活动、排期碎片及空置", "Maintenance, events, schedule gaps and vacancy")} label={t("冗余折减", "Redundancy haircut")} max={100} onChange={setRedundancyRate} suffix="%" value={redundancyRate}/>
           <MiniField hint={t("默认按自然月30天", "Default: 30-day month")} label={t("每月营业天数", "Operating days/month")} max={31} onChange={setOperatingDays} suffix={t("天", "days")} value={operatingDays}/>
@@ -348,16 +351,18 @@ export default function Calculator() {
         <div className="monthly-cost-table">
           <div className="monthly-cost-row monthly-cost-header"><span>{t("类别 / 支出项目", "CATEGORY / COST ITEM")}</span><span>{t("测算依据", "BASIS")}</span><span>{t("验证状态", "STATUS")}</span><span>{t("月金额", "MONTHLY")}</span></div>
           {MONTHLY_COST_GROUPS.map((group) => {
-            const subtotal = group.rows.reduce((sum, row) => sum + (costInputs[row.item] ?? 0), 0);
+            const subtotal = group.rows.reduce((sum, row) => sum + monthlyCostFor(row.item), 0);
             return <div className="monthly-cost-group" key={group.group}><div className="monthly-cost-group-title"><strong>{lang === "zh" ? group.group : group.groupEn}</strong><span>{t("小计", "Subtotal")} {formatWan(subtotal, lang)}</span></div>{group.rows.map((row) => {
               const isFixed = row.status === "已确认上限";
-              const basis = row.item === "4名教练课时结算" ? t(`${number.format(coachingHours)}小时 × 当前约${number.format(coachingHours > 0 ? coachSettlement / coachingHours : 0)}元`, `${number.format(coachingHours)} hours × current approx. RMB ${number.format(coachingHours > 0 ? coachSettlement / coachingHours : 0)}`) : (lang === "zh" ? row.basis : row.basisEn);
-              return <div className={`monthly-cost-row ${isFixed ? "fixed-cost-row" : "editable-cost-row"}`} key={row.item}><span>{lang === "zh" ? row.item : row.itemEn}</span><span>{basis}</span><span className="status-tag">{lang === "zh" ? row.status : row.statusEn}</span>{isFixed ? <strong className="fixed-cost-value">{money.format(costInputs[row.item]).replace("CN¥", "¥")}<small>{t("固定", "FIXED")}</small></strong> : <label className="line-cost-input"><span>¥</span><input aria-label={t(`${row.item}月金额`, `${row.itemEn} monthly amount`)} min="0" step="100" type="number" value={costInputs[row.item]} onChange={(event) => updateCostInput(row.item, Number(event.target.value))}/></label>}</div>;
+              const isCoachFormula = row.item === "4名教练课时结算";
+              const basis = isCoachFormula ? t(`${number.format(coachingHours)}小时 × ${number.format(coachHourlyPay)}元/小时`, `${number.format(coachingHours)} hours × RMB ${number.format(coachHourlyPay)}/hour`) : (lang === "zh" ? row.basis : row.basisEn);
+              const status = isCoachFormula ? t("公式联动", "AUTO FORMULA") : (lang === "zh" ? row.status : row.statusEn);
+              return <div className={`monthly-cost-row ${isFixed ? "fixed-cost-row" : isCoachFormula ? "formula-cost-row" : "editable-cost-row"}`} key={row.item}><span>{lang === "zh" ? row.item : row.itemEn}</span><span>{basis}</span><span className="status-tag">{status}</span>{isFixed || isCoachFormula ? <strong className="fixed-cost-value">{money.format(monthlyCostFor(row.item)).replace("CN¥", "¥")}<small>{isCoachFormula ? t("自动计算", "AUTO") : t("固定", "FIXED")}</small></strong> : <label className="line-cost-input"><span>¥</span><input aria-label={t(`${row.item}月金额`, `${row.itemEn} monthly amount`)} min="0" step="100" type="number" value={costInputs[row.item]} onChange={(event) => updateCostInput(row.item, Number(event.target.value))}/></label>}</div>;
             })}</div>;
           })}
           <div className="monthly-cost-row monthly-cost-total"><span>{t("其他月成本工作预算", "WORKING OTHER-COST BUDGET")}</span><span>{t("不是已签约成本；待验证后替换", "Not contracted; replace as evidence arrives")}</span><span className="status-tag">{t("工作预算", "WORKING BUDGET")}</span><strong>{formatWan(otherCosts, lang)}</strong></div>
         </div>
-        <p className="cost-disclaimer">{t("浅蓝色金额框均可直接填写，修改后将自动重算分类小计、其他月成本、利润及回本周期；恢复默认值按钮可一键还原。股东值班补贴上限已确认，暂锁定为5,000元。目前教练200元/小时、空调旺季1.8万元、电力、保洁、平台、保险及税务口径都仍需合同或实测验证。企业所得税、外教个税/社保及可能的平台抽佣尚未计入。", "Every pale-blue amount field is editable. Changes immediately recalculate category subtotals, other monthly costs, profit and payback; Reset restores all defaults. The confirmed shareholder allowance cap is locked at RMB 5,000. Coach pay at RMB 200/hour, RMB 18k active-month AC electricity, power, cleaning, platform, insurance and tax treatment still require contracts or measurements. Corporate income tax, foreign-coach individual tax/social insurance and any platform commission are not yet included.")} <a href="https://zhejiang.chinatax.gov.cn/art/2025/2/28/art_25979_1465.html" rel="noreferrer" target="_blank">{t("税务总局：小规模纳税人1%政策执行至2027年底", "SAT: 1% small-taxpayer policy through 2027")}</a></p>
+        <p className="cost-disclaimer">{t("教练团队成本已改为“月总课时 × 课时结算单价”自动计算，两个变量都可在上方收入模型中修改；其余浅蓝色金额框可直接填写。所有修改都会重算小计、其他月成本、利润和回本周期。股东值班补贴上限暂锁定为5,000元。目前空调、电力、保洁、平台、保险及税务口径仍需合同或实测验证。企业所得税、外教个税/社保及可能的平台抽佣尚未计入。", "Coaching cost now calculates automatically as total monthly coach-hours × settlement rate; both inputs are editable in the revenue model above. All other pale-blue amounts are directly editable. Every change recalculates subtotals, other monthly costs, profit and payback. The shareholder allowance cap remains locked at RMB 5,000. AC, power, cleaning, platform, insurance and tax treatment still require contracts or measurements. Corporate income tax, foreign-coach individual tax/social insurance and any platform commission are not yet included.")} <a href="https://zhejiang.chinatax.gov.cn/art/2025/2/28/art_25979_1465.html" rel="noreferrer" target="_blank">{t("税务总局：小规模纳税人1%政策执行至2027年底", "SAT: 1% small-taxpayer policy through 2027")}</a></p>
       </section>
 
       <section className="construction-section">
