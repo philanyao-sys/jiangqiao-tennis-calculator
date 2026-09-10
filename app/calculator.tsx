@@ -23,15 +23,15 @@ const BASE_CONSTRUCTION_ROWS = [
   { item: "基层打磨、裂缝修补、局部找平", itemEn: "Floor grinding, crack repair and local levelling", basis: "现有地坪通过检测", basisEn: "If the existing slab passes inspection", cost: 60_000, floor: true },
   { item: "四片场丙烯酸面层", itemEn: "Acrylic surfacing for four courts", basis: "2,400㎡ × 50元", basisEn: "2,400 sqm × RMB 50", cost: 120_000 },
   { item: "网球专项灯具", itemEn: "Tennis-specific lighting", basis: "已获6万元报价；确认线缆/高空安装边界", basisEn: "RMB 60k quote; confirm cabling/high-access scope", cost: 60_000 },
-  { item: "8台10匹空调", itemEn: "Eight 10-HP air-conditioning units", basis: "已获25万元报价；确认铜管/吊装/配电边界", basisEn: "RMB 250k quote; confirm pipework/lifting/power scope", cost: 250_000 },
-  { item: "球网柱、隔网、背景网及柱体软包", itemEn: "Nets, posts, dividers, backdrops and column padding", basis: "四片场完整配置", basisEn: "Complete four-court package", cost: 70_000 },
-  { item: "主干配电、线缆及冷凝水补充", itemEn: "Supplementary main power, cabling and condensate drainage", basis: "仅计灯光/空调报价未覆盖部分；防止重复", basisEn: "Only scope excluded from lighting/AC quotes", cost: 80_000 },
+  { item: "8台10匹空调", itemEn: "Eight 10-HP air-conditioning units", basis: "按批注25万减9万；16万元为目标价，待设备及安装报价", basisEn: "RMB 250k less RMB 90k per markup; RMB 160k target pending equipment and installation quote", cost: 160_000 },
+  { item: "球网柱、隔网、背景网及柱体软包", itemEn: "Nets, posts, dividers, backdrops and column padding", basis: "按批注7万减2万；四片场目标配置", basisEn: "RMB 70k less RMB 20k per markup; target four-court package", cost: 50_000 },
+  { item: "主干配电、线缆及冷凝水补充", itemEn: "Supplementary main power, cabling and condensate drainage", basis: "按批注8万减2万；仅计灯光/空调报价未覆盖部分", basisEn: "RMB 80k less RMB 20k per markup; only scope excluded from lighting/AC quotes", cost: 60_000 },
   { item: "循环风扇、屋面热气分层与遮光", itemEn: "Circulation fans, heat stratification and shading", basis: "高挑空厂房必要项", basisEn: "Required for a high-bay warehouse", cost: 75_000 },
-  { item: "500㎡公共区轻装修", itemEn: "Light fit-out of 500 sqm common area", basis: "暂估；需按平面图列工程量报价", basisEn: "Allowance; needs quantity-based quote from plan", cost: 235_000 },
+  { item: "500㎡公共区轻装修", itemEn: "Light fit-out of 500 sqm common area", basis: "按批注23.5万减5万；按平面图列工程量报价", basisEn: "RMB 235k less RMB 50k per markup; obtain quantity-based quote from plan", cost: 185_000 },
   { item: "消防、疏散、应急照明局部整改", itemEn: "Local fire, egress and emergency lighting works", basis: "暂估；先取得消防现状意见", basisEn: "Allowance; obtain existing fire-status review first", cost: 80_000 },
   { item: "监控、门禁、网络、音响", itemEn: "CCTV, access control, network and audio", basis: "暂估；按设备清单询价", basisEn: "Allowance; quote against an equipment schedule", cost: 30_000 },
   { item: "施工设计及项目协调", itemEn: "Construction design and project coordination", basis: "施工阶段服务，不重复签约前检测", basisEn: "Delivery-stage service; separate from due diligence", cost: 20_000 },
-  { item: "工程预备金", itemEn: "Construction contingency", basis: "风险准备，不是必然支出；报价后重算", basisEn: "Risk reserve, not committed spend; recalc after quotes", cost: 110_000 },
+  { item: "工程预备金", itemEn: "Construction contingency", basis: "按批注11万减1万；风险准备，不是必然支出", basisEn: "RMB 110k less RMB 10k per markup; risk reserve, not committed spend", cost: 100_000 },
 ];
 
 const MONTHLY_COST_GROUPS = [
@@ -162,7 +162,7 @@ export default function Calculator() {
   const [courtDayRevenue, setCourtDayRevenue] = useState(DEFAULTS.courtDayRevenue);
   const [redundancyRate, setRedundancyRate] = useState(DEFAULTS.redundancyRate);
   const [slabRequired, setSlabRequired] = useState(false);
-  const [constructionBudget, setConstructionBudget] = useState(1_250_000);
+  const [constructionBudget, setConstructionBudget] = useState(1_060_000);
 
   const t = (zh: string, en: string) => lang === "zh" ? zh : en;
   const constructionRows = BASE_CONSTRUCTION_ROWS.map((row) => row.floor && slabRequired
@@ -195,10 +195,10 @@ export default function Calculator() {
     return { ...scenario, revenue: scenarioRevenue, net: scenarioNet, payback: scenarioNet > 0 ? results.initialInvestment / scenarioNet : Number.POSITIVE_INFINITY };
   });
 
-  const reset = () => { setRent(DEFAULTS.rent); setCostInputs({ ...INITIAL_MONTHLY_COSTS }); setCoachingHours(DEFAULTS.coachingHours); setCourseRate(DEFAULTS.courseRate); setOperatingDays(DEFAULTS.operatingDays); setCourtDayRevenue(DEFAULTS.courtDayRevenue); setRedundancyRate(DEFAULTS.redundancyRate); setSlabRequired(false); setConstructionBudget(1_250_000); };
-  const setFloorMode = (required: boolean) => { setSlabRequired(required); setConstructionBudget(required ? 1_388_000 : 1_250_000); };
+  const reset = () => { setRent(DEFAULTS.rent); setCostInputs({ ...INITIAL_MONTHLY_COSTS }); setCoachingHours(DEFAULTS.coachingHours); setCourseRate(DEFAULTS.courseRate); setOperatingDays(DEFAULTS.operatingDays); setCourtDayRevenue(DEFAULTS.courtDayRevenue); setRedundancyRate(DEFAULTS.redundancyRate); setSlabRequired(false); setConstructionBudget(1_060_000); };
+  const setFloorMode = (required: boolean) => { setSlabRequired(required); setConstructionBudget(required ? 1_198_000 : 1_060_000); };
   const costShare = revenue > 0 ? Math.min(100, results.totalCosts / revenue * 100) : 100;
-  const knownSubtotal = slabRequired ? 628_000 : 460_000;
+  const knownSubtotal = slabRequired ? 538_000 : 370_000;
   const monthlyBaseline = Object.values(INITIAL_MONTHLY_COSTS).reduce((sum, cost) => sum + cost, 0);
 
   return (
@@ -315,8 +315,8 @@ export default function Calculator() {
 
       <section className="construction-section">
         <div className="section-title"><div><span>04</span><h2>{t("工程预算复核", "Construction Budget Review")}</h2></div><p>{t("含税落地暂估，签约前需三家报价", "Tax-inclusive estimates; obtain three quotes")}</p></div>
-        <div className="budget-verdict"><div><span>{t("原提出总预算", "ORIGINAL BUDGET")}</span><strong>{formatWan(800_000, lang)}</strong></div><div className="verdict-arrow">→</div><div><span>{t("当前建议控制数", "RECOMMENDED CONTROL")}</span><strong>{formatWan(recommendedConstruction, lang)}</strong></div><p>{t(`已知项目小计已达${formatWan(knownSubtotal, lang)}。80万元仅在地面可直接利用、公共区极简且消防和配电几乎无需整改时勉强成立。`, `Known items already total ${formatWan(knownSubtotal, lang)}. RMB 800k works only if the floor is reusable, the common area is extremely lean, and fire/power upgrades are minimal.`)}</p></div>
-        <div className="cost-audit-callout"><strong>{t("施工报价中最容易重复的两组费用", "TWO HIGH-RISK CONSTRUCTION OVERLAPS")}</strong><p>{t("灯光6万元、空调25万元与“主干配电/线缆/冷凝水”8万元可能交叉。总包清单必须逐项写明灯具线缆、高空安装、空调铜管、吊装、配电柜和冷凝水由谁承担；凡已包含的内容，应从8万元补充预算中扣除。签约前检测3万元与施工设计协调2万元用途不同，但也必须分别列交付物。", "The RMB 60k lighting quote and RMB 250k AC quote may overlap with the RMB 80k supplementary power/cabling/drainage allowance. The bill of quantities must assign fixture cabling, high-access installation, refrigerant pipework, lifting, switchboards and condensate drainage; anything already included must be deducted from the RMB 80k allowance. The RMB 30k pre-lease survey and RMB 20k delivery-stage design serve different purposes but still require separate deliverables.")}</p></div>
+        <div className="budget-verdict"><div><span>{t("原提出总预算", "ORIGINAL BUDGET")}</span><strong>{formatWan(800_000, lang)}</strong></div><div className="verdict-arrow">→</div><div><span>{t("批注后控制数", "CONTROL AFTER MARKUP")}</span><strong>{formatWan(recommendedConstruction, lang)}</strong></div><p>{t(`本轮按图片批注共调减19万元，现有地面可用时由125万元降至106万元；其中已知或目标报价项目小计约${formatWan(knownSubtotal, lang)}。所有调减数仍需供应商书面报价验证。`, `The image markup reduces the budget by RMB 190k, from RMB 1.25m to RMB 1.06m when the existing slab is reusable. Known or target-priced items total about ${formatWan(knownSubtotal, lang)}. Every reduction still needs a written supplier quote.`)}</p></div>
+        <div className="cost-audit-callout"><strong>{t("调减后的目标价与报价边界", "REVISED TARGETS AND QUOTATION BOUNDARIES")}</strong><p>{t("本轮调整为：空调16万元、球网及软包5万元、补充配电6万元、公共区18.5万元、预备金10万元。灯光6万元、空调16万元与补充配电6万元仍可能交叉；总包清单必须写明线缆、高空安装、铜管、吊装、配电柜和冷凝水由谁承担，已包含内容应从补充预算中扣除。", "This revision sets targets of RMB 160k for AC, RMB 50k for nets/padding, RMB 60k for supplementary electrical work, RMB 185k for the common area and RMB 100k contingency. The RMB 60k lighting, RMB 160k AC and RMB 60k supplementary electrical scopes may still overlap; the bill of quantities must allocate cabling, high-access work, pipework, lifting, switchboards and condensate drainage, with included work deducted from the supplementary allowance.")}</p></div>
         <div className="floor-toggle" role="group" aria-label={t("地面施工方案", "Floor construction option")}><button className={!slabRequired ? "active" : ""} onClick={() => setFloorMode(false)} type="button"><b>{t("现有混凝土地面可用", "Existing slab is reusable")}</b><span>{t("检测、打磨和局部修补", "Testing, grinding and local repair")}</span></button><button className={slabRequired ? "active" : ""} onClick={() => setFloorMode(true)} type="button"><b>{t("需要新做混凝土基层", "New concrete base required")}</b><span>{t("按2,400㎡ × 70元并计养护处理", "2,400 sqm × RMB 70 plus curing")}</span></button></div>
         <div className="cost-table"><div className="cost-row cost-header"><span>{t("项目", "ITEM")}</span><span>{t("测算依据", "BASIS")}</span><span>{t("金额", "AMOUNT")}</span></div>{constructionRows.map((row) => <div className="cost-row" key={row.item}><span>{lang === "zh" ? row.item : row.itemEn}</span><span>{lang === "zh" ? row.basis : row.basisEn}</span><strong>{formatWan(row.cost, lang)}</strong></div>)}<div className="cost-row cost-total"><span>{t("建议工程控制总额", "RECOMMENDED CONSTRUCTION CONTROL")}</span><span>{t("不含租金、运营储备", "Excludes rent and operating reserve")}</span><strong>{formatWan(recommendedConstruction, lang)}</strong></div></div>
         <div className="budget-input-card"><div><label htmlFor="construction-budget">{t("用于回本计算的工程预算", "Construction budget used for payback")}</label><p>{t("可输入施工方最终总包报价；默认使用上述建议值。", "Enter the contractor's final quote; the recommended figure is the default.")}</p></div><div className="money-input compact"><span>¥</span><input id="construction-budget" min="0" step="10000" type="number" value={constructionBudget} onChange={(event) => setConstructionBudget(Math.max(0, Number(event.target.value) || 0))}/></div></div>
