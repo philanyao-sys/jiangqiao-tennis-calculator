@@ -30,6 +30,71 @@ const BASE_CONSTRUCTION_ROWS = [
   { item: "工程预备金", basis: "约10%风险缓冲", cost: 110_000 },
 ];
 
+const MONTHLY_COST_GROUPS = [
+  {
+    group: "教练团队",
+    subtotal: 120_000,
+    rows: [
+      { item: "4名教练课时结算", basis: "4人 × 150小时 × 200元", cost: 120_000 },
+    ],
+  },
+  {
+    group: "水电与制冷",
+    subtotal: 32_000,
+    rows: [
+      { item: "8台10匹空调电费", basis: "成熟月分区开启暂估", cost: 18_000 },
+      { item: "四片场灯光电费", basis: "营业时段按需开启", cost: 5_000 },
+      { item: "公共区、风扇与热水电费", basis: "前台、更衣及循环风扇", cost: 3_000 },
+      { item: "基本电费及季节波动准备", basis: "容量费、夏季峰值缓冲", cost: 6_000 },
+    ],
+  },
+  {
+    group: "现场运营人员",
+    subtotal: 24_000,
+    rows: [
+      { item: "股东运营值班补贴", basis: "上限5,000元/月", cost: 5_000 },
+      { item: "兼职销售与客服", basis: "配合AI及线上工具", cost: 6_000 },
+      { item: "日常保洁", basis: "场地及500㎡公共区", cost: 5_000 },
+      { item: "晚间、周末高峰支援", basis: "兼职排班及临时替班", cost: 4_000 },
+      { item: "用工附加与人员机动金", basis: "社保差额、加班及招聘周转", cost: 4_000 },
+    ],
+  },
+  {
+    group: "获客与销售",
+    subtotal: 12_000,
+    rows: [
+      { item: "线上投放与内容制作", basis: "本地平台及社群获客", cost: 8_000 },
+      { item: "转介绍、公开课与活动", basis: "体验课及老带新", cost: 4_000 },
+    ],
+  },
+  {
+    group: "系统与收款",
+    subtotal: 5_000,
+    rows: [
+      { item: "韵动吧、会员与通信工具", basis: "订场、会员、企业通信", cost: 2_800 },
+      { item: "微信/支付宝支付手续费", basis: "按成熟收入约0.6%预留", cost: 2_200 },
+    ],
+  },
+  {
+    group: "耗材与维护",
+    subtotal: 8_000,
+    rows: [
+      { item: "训练球、清洁及日常耗材", basis: "不含租拍和发球机", cost: 4_000 },
+      { item: "场地、灯光、空调维护金", basis: "按月计提维修准备", cost: 4_000 },
+    ],
+  },
+  {
+    group: "行政与风险",
+    subtotal: 14_000,
+    rows: [
+      { item: "代理记账与申报", basis: "公司月度财税服务", cost: 2_000 },
+      { item: "公众责任险及财产险摊销", basis: "最终按保单报价", cost: 1_000 },
+      { item: "办公、银行及行政杂费", basis: "印刷、快递、账户等", cost: 1_000 },
+      { item: "流转税及附加缓冲", basis: "暂估值，以实际纳税口径为准", cost: 10_000 },
+    ],
+  },
+];
+
 const money = new Intl.NumberFormat("zh-CN", { style: "currency", currency: "CNY", maximumFractionDigits: 0 });
 const number = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 1 });
 const formatWan = (value: number) => `${number.format(value / 10_000)} 万元`;
@@ -105,6 +170,8 @@ export default function Calculator() {
   const setFloorMode = (required: boolean) => { setSlabRequired(required); setConstructionBudget(required ? 1_388_000 : 1_250_000); };
   const costShare = revenue > 0 ? Math.min(100, results.totalCosts / revenue * 100) : 100;
   const knownSubtotal = slabRequired ? 628_000 : 460_000;
+  const monthlyBaseline = MONTHLY_COST_GROUPS.reduce((sum, group) => sum + group.subtotal, 0);
+  const monthlyAdjustment = otherCosts - monthlyBaseline;
 
   return (
     <main>
@@ -117,7 +184,7 @@ export default function Calculator() {
         <div className="eyebrow"><span/> 华漕华夏路 · 四片室内网球场</div>
         <h1>投入与回本<br/><em>重新算清。</em></h1>
         <p>基于现场视频、总面积2900㎡、四片场及500㎡公共区域建立的第一版投资模型。</p>
-        <div className="site-facts"><span><b>2,900㎡</b> 总面积</span><span><b>2,400㎡</b> 球场区</span><span><b>500㎡</b> 公共区</span><span><b>600h</b> 月授课</span></div>
+        <div className="site-facts"><span><b>2,900㎡</b> 总面积</span><span><b>2,400㎡</b> 球场区</span><span><b>500㎡</b> 公共区</span><span><b>4人</b> 教练团队</span><span><b>600h</b> 月授课</span></div>
       </section>
 
       <section className="video-audit">
@@ -137,7 +204,7 @@ export default function Calculator() {
             <MoneyField accent="#2c91ff" hint="含教练结算、能耗、运营和税费缓冲" label="其他月成本" max={450_000} onChange={setOtherCosts} step={1_000} value={otherCosts}/>
             <MoneyField accent="#97d700" hint="课程30万 + 场租及其他6万" label="成熟月收入" max={900_000} onChange={setRevenue} step={5_000} value={revenue}/>
           </div>
-          <aside className="cost-note"><div className="note-icon">i</div><div><strong>成熟收入默认构成</strong><p>课程：600小时 × 500元 = 30万元；散客订场、会员及其他收入暂估6万元。3名教练相当于每人200小时/月，负荷偏高；4名教练约150小时/月，更稳妥。</p></div></aside>
+          <aside className="cost-note"><div className="note-icon">i</div><div><strong>成熟收入默认构成</strong><p>课程：4名教练 × 每人150小时 × 500元 = 30万元；散客订场、会员及其他收入暂估6万元。课程收入和订场收入必须分时段记录，避免同一场地重复计算。</p></div></aside>
         </div>
 
         <aside className={`results-panel ${results.net <= 0 ? "is-loss" : ""}`}>
@@ -157,8 +224,30 @@ export default function Calculator() {
         </aside>
       </section>
 
+      <section className="monthly-cost-section">
+        <div className="section-title"><div><span>02</span><h2>其他月成本明细</h2></div><p>默认合计 {formatWan(monthlyBaseline)}，不含房租</p></div>
+        <div className="coach-strip">
+          <div><span>教练人数</span><strong>4名</strong></div>
+          <div><span>人均月课时</span><strong>150小时</strong></div>
+          <div><span>客户均价</span><strong>500元/小时</strong></div>
+          <div><span>教练结算</span><strong>200元/小时</strong></div>
+        </div>
+        <div className="monthly-cost-table">
+          <div className="monthly-cost-row monthly-cost-header"><span>类别 / 支出项目</span><span>测算依据</span><span>月金额</span></div>
+          {MONTHLY_COST_GROUPS.map((group) => (
+            <div className="monthly-cost-group" key={group.group}>
+              <div className="monthly-cost-group-title"><strong>{group.group}</strong><span>小计 {formatWan(group.subtotal)}</span></div>
+              {group.rows.map((row) => <div className="monthly-cost-row" key={row.item}><span>{row.item}</span><span>{row.basis}</span><strong>{money.format(row.cost).replace("CN¥", "¥")}</strong></div>)}
+            </div>
+          ))}
+          {monthlyAdjustment !== 0 && <div className="monthly-cost-row manual-adjustment"><span>手动调整差额</span><span>你在上方修改“其他月成本”后自动补差</span><strong className={monthlyAdjustment < 0 ? "negative" : ""}>{monthlyAdjustment > 0 ? "+" : "−"}{money.format(Math.abs(monthlyAdjustment)).replace("CN¥", "¥")}</strong></div>}
+          <div className="monthly-cost-row monthly-cost-total"><span>其他月成本合计</span><span>教练结算随实际课时变化</span><strong>{formatWan(otherCosts)}</strong></div>
+        </div>
+        <p className="cost-disclaimer">其中空调电费、支付手续费和税费属于暂估项。取得设备功率、电价、商户费率及税务口径后，应优先替换这四项；教练无责/有责底薪尚未纳入，当前完全按课时结算。</p>
+      </section>
+
       <section className="construction-section">
-        <div className="section-title"><div><span>02</span><h2>工程预算复核</h2></div><p>金额均为含税落地暂估，签约前需三家报价</p></div>
+        <div className="section-title"><div><span>03</span><h2>工程预算复核</h2></div><p>金额均为含税落地暂估，签约前需三家报价</p></div>
         <div className="budget-verdict">
           <div><span>你提出的总预算</span><strong>80万元</strong></div><div className="verdict-arrow">→</div><div><span>当前建议控制数</span><strong>{formatWan(recommendedConstruction)}</strong></div>
           <p>已知项目小计就达到{formatWan(knownSubtotal)}。80万元仅在地面可直接利用、公共区极简、现有消防和配电几乎无需整改时勉强成立；作为签约模型偏乐观。</p>
@@ -176,7 +265,7 @@ export default function Calculator() {
       </section>
 
       <section className="investment-section">
-        <div className="section-title"><div><span>03</span><h2>总启动资金构成</h2></div><p>当前合计 {formatWan(results.initialInvestment)}</p></div>
+        <div className="section-title"><div><span>04</span><h2>总启动资金构成</h2></div><p>当前合计 {formatWan(results.initialInvestment)}</p></div>
         <div className="investment-cards">
           <div><span>工程改造</span><strong>{formatWan(constructionBudget)}</strong></div>
           <div><span>押金及预付租金</span><strong>{formatWan(rent * 6)}</strong><small>按6个月租金占用</small></div>
@@ -188,14 +277,14 @@ export default function Calculator() {
       </section>
 
       <section className="scenario-section">
-        <div className="section-title scenario-title"><div><span>04</span><h2>成熟收入敏感性</h2></div><p>仅调整收入，成本与启动资金保持不变</p></div>
+        <div className="section-title scenario-title"><div><span>05</span><h2>成熟收入敏感性</h2></div><p>仅调整收入，成本与启动资金保持不变</p></div>
         <div className="scenario-table"><div className="scenario-row scenario-header"><span>情景</span><span>月收入</span><span>月现金流</span><span>静态回本</span></div>
           {scenarios.map((scenario) => <div className={`scenario-row ${scenario.factor === 1 ? "active" : ""}`} key={scenario.label}><span><i className={`dot dot-${scenario.label}`}/><b>{scenario.label}</b><small>{scenario.factor === 1 ? "基准输入" : `收入 ${scenario.factor < 1 ? "−" : "+"}20%`}</small></span><span>{formatWan(scenario.revenue)}</span><span className={scenario.net < 0 ? "negative" : "positive"}>{scenario.net >= 0 ? "+" : ""}{formatWan(scenario.net)}</span><span>{formatMonths(scenario.payback)}</span></div>)}
         </div>
       </section>
 
       <section className="gates-section">
-        <div className="section-title"><div><span>05</span><h2>签约前四项硬门槛</h2></div></div>
+        <div className="section-title"><div><span>06</span><h2>签约前四项硬门槛</h2></div></div>
         <div className="gates-grid">
           <div><b>01</b><strong>柱网与净高</strong><p>取得CAD或现场激光测量，按每片至少约36×18米的无障碍包络排布；柱、斜撑和吊车梁不得侵入。</p></div>
           <div><b>02</b><strong>地面检测</strong><p>3米靠尺平整度、含水率、裂缝、强度及原涂层拉拔测试，结果写进施工合同和保修条件。</p></div>

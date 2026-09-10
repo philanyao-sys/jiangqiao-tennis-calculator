@@ -24,6 +24,9 @@ test("server-renders the tennis profit calculator", async () => {
   assert.match(html, /预计实际回本周期/);
   assert.match(html, /26\.7 个月/);
   assert.match(html, /工程预算复核/);
+  assert.match(html, /其他月成本明细/);
+  assert.match(html, /4名教练课时结算/);
+  assert.match(html, /4人 × 150小时 × 200元/);
   assert.match(html, /项目总启动资金/);
   assert.doesNotMatch(html, /Your site is taking shape|react-loading-skeleton/);
 });
@@ -37,6 +40,9 @@ test("keeps the core assumptions and formula explicit", async () => {
 
   assert.match(calculator, /rent: 35_000/);
   assert.match(calculator, /otherCosts: 215_000/);
+  assert.match(calculator, /4名教练课时结算/);
+  assert.match(calculator, /股东运营值班补贴/);
+  assert.match(calculator, /8台10匹空调电费/);
   assert.match(calculator, /revenue: 360_000/);
   assert.match(calculator, /nonConstructionStartup: 1_080_000/);
   assert.match(calculator, /rentCashMonths: 6/);
