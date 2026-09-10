@@ -6,7 +6,8 @@ const DEFAULTS = {
   rent: 145_544,
   otherCosts: 166_760,
   rentCashMonths: 6,
-  nonConstructionStartup: 1_080_000,
+  operatingReserve: 800_000,
+  refundReserve: 100_000,
   coachingHours: 600,
   courseRate: 500,
   coachSettlement: 120_000,
@@ -100,6 +101,40 @@ const INITIAL_MONTHLY_COSTS = Object.fromEntries(
   MONTHLY_COST_GROUPS.flatMap((group) => group.rows.map((row) => [row.item, row.cost])),
 ) as Record<string, number>;
 
+const STARTUP_COST_GROUPS = [
+  {
+    id: "company",
+    title: "公司、合同及人员手续",
+    titleEn: "Company, contracts and personnel",
+    rows: [
+      { id: "company_setup", item: "公司注册、刻章、银行及账户开通", itemEn: "Company registration, chops, banking and account setup", basis: "一次性行政预算；待服务报价", basisEn: "One-off admin allowance; service quote pending", cost: 5_000 },
+      { id: "shareholder_docs", item: "中英股东协议、章程、归属、回购及控制权文件", itemEn: "Bilingual shareholder agreement, articles, vesting, buyback and control documents", basis: "律师服务目标价；待正式报价", basisEn: "Target legal fee; formal quote pending", cost: 35_000 },
+      { id: "employment_ip", item: "劳动/合作、薪酬、IP、肖像及客户归属文件", itemEn: "Employment/cooperation, pay, IP, image and client-ownership documents", basis: "与股东文件分开交付；待律师报价", basisEn: "Separate deliverable from shareholder documents; legal quote pending", cost: 15_000 },
+      { id: "foreign_coach_review", item: "外教工作许可、居留及任职合规核查/代办", itemEn: "Foreign-coach work permit, residence and role compliance review/agency", basis: "外教已在沪工作；先核实现有许可是否需变更", basisEn: "Coach already works in Shanghai; first confirm whether current permits require changes", cost: 15_000 },
+      { id: "conditional_documents", item: "翻译、公证、健康检查等条件性材料", itemEn: "Conditional translation, notarisation and health-check documents", basis: "仅在主管部门或变更手续要求时发生", basisEn: "Only incurred if required by authorities or a permit change", cost: 10_000 },
+    ],
+  },
+  {
+    id: "opening",
+    title: "开业筹备与获客",
+    titleEn: "Opening preparation and acquisition",
+    rows: [
+      { id: "launch_content", item: "开业摄影、短视频、物料及内容制作", itemEn: "Launch photography, short video, materials and content", basis: "仅开业内容，不含工程标识", basisEn: "Launch content only; excludes construction signage", cost: 15_000 },
+      { id: "trial_events", item: "试营业、公开课及开业活动", itemEn: "Soft opening, open classes and launch events", basis: "场地布置、活动执行及临时支援", basisEn: "Event setup, execution and temporary support", cost: 15_000 },
+      { id: "presale_incentives", item: "早鸟、转介绍及首批会员获客补贴", itemEn: "Early-bird, referral and first-member acquisition incentives", basis: "促销成本上限；不等同现金退款准备", basisEn: "Promotional cost cap; separate from cash refund reserve", cost: 30_000 },
+      { id: "team_onboarding", item: "招聘、入职培训、排班及服装", itemEn: "Recruitment, onboarding, scheduling and uniforms", basis: "股东负责运营；仅计一线人员筹备", basisEn: "Shareholder-led operations; frontline setup only", cost: 10_000 },
+      { id: "opening_stock", item: "首批训练球、清洁及运营耗材", itemEn: "Initial training balls, cleaning and operating supplies", basis: "首批库存；月度补充另计", basisEn: "Opening stock; monthly replenishment is separate", cost: 10_000 },
+      { id: "launch_contingency", item: "开业筹备机动金", itemEn: "Opening preparation contingency", basis: "未发生不支出；取得方案后下调", basisEn: "Do not spend if unused; reduce after launch plan is quoted", cost: 20_000 },
+    ],
+  },
+];
+
+const INITIAL_STARTUP_COSTS = Object.fromEntries(
+  STARTUP_COST_GROUPS.flatMap((group) => group.rows.map((row) => [row.id, row.cost])),
+) as Record<string, number>;
+
+const RAMP_FACTORS = [0.4, 0.55, 0.7, 0.8, 0.9, 1];
+
 const money = new Intl.NumberFormat("zh-CN", { style: "currency", currency: "CNY", maximumFractionDigits: 0 });
 const number = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 1 });
 type Language = "zh" | "en";
@@ -116,13 +151,12 @@ function formatMonths(value: number, lang: Language) {
 }
 
 function simulatePayback(initial: number, rent: number, otherCosts: number, revenue: number, coachSettlement: number) {
-  const ramp = [0.4, 0.55, 0.7, 0.8, 0.9, 1];
   const variableShare = otherCosts > 0 ? Math.min(1, coachSettlement / otherCosts) : 0;
   let balance = -initial;
   let cashAt36 = balance;
   let payback = Number.POSITIVE_INFINITY;
   for (let month = 1; month <= 240; month++) {
-    const factor = ramp[month - 1] ?? 1;
+    const factor = RAMP_FACTORS[month - 1] ?? 1;
     const monthRevenue = revenue * factor;
     const monthOther = otherCosts * ((1 - variableShare) + variableShare * factor);
     const cash = monthRevenue - monthOther - rent;
@@ -161,6 +195,8 @@ export default function Calculator() {
   const [operatingDays, setOperatingDays] = useState(DEFAULTS.operatingDays);
   const [courtDayRevenue, setCourtDayRevenue] = useState(DEFAULTS.courtDayRevenue);
   const [redundancyRate, setRedundancyRate] = useState(DEFAULTS.redundancyRate);
+  const [startupInputs, setStartupInputs] = useState<Record<string, number>>(() => ({ ...INITIAL_STARTUP_COSTS }));
+  const [operatingReserve, setOperatingReserve] = useState(DEFAULTS.operatingReserve);
   const [slabRequired, setSlabRequired] = useState(false);
   const [constructionBudget, setConstructionBudget] = useState(1_060_000);
 
@@ -179,15 +215,19 @@ export default function Calculator() {
   const rentalRevenue = Math.round(rentalRevenueBeforeBuffer * (1 - Math.min(100, redundancyRate) / 100));
   const courseRevenue = coachingHours * courseRate;
   const revenue = courseRevenue + rentalRevenue;
+  const companySetupTotal = STARTUP_COST_GROUPS[0].rows.reduce((sum, row) => sum + (startupInputs[row.id] ?? 0), 0);
+  const openingTotal = STARTUP_COST_GROUPS[1].rows.reduce((sum, row) => sum + (startupInputs[row.id] ?? 0), 0);
+  const nonConstructionStartup = companySetupTotal + openingTotal + operatingReserve + DEFAULTS.refundReserve;
+  const updateStartupInput = (id: string, value: number) => setStartupInputs((current) => ({ ...current, [id]: Math.max(0, value || 0) }));
 
   const results = useMemo(() => {
     const totalCosts = rent + otherCosts;
     const net = revenue - totalCosts;
-    const initialInvestment = constructionBudget + rent * DEFAULTS.rentCashMonths + DEFAULTS.nonConstructionStartup;
+    const initialInvestment = constructionBudget + rent * DEFAULTS.rentCashMonths + nonConstructionStartup;
     const staticPayback = net > 0 ? initialInvestment / net : Number.POSITIVE_INFINITY;
     const practical = simulatePayback(initialInvestment, rent, otherCosts, revenue, coachSettlement);
     return { totalCosts, net, initialInvestment, staticPayback, practicalPayback: practical.payback, cashAfter36Months: practical.cashAt36, annualNet: net * 12, margin: revenue > 0 ? net / revenue * 100 : 0 };
-  }, [rent, otherCosts, revenue, constructionBudget, coachSettlement]);
+  }, [rent, otherCosts, revenue, constructionBudget, coachSettlement, nonConstructionStartup]);
 
   const scenarios = [{ label: "保守", labelEn: "Conservative", factor: .8 }, { label: "当前", labelEn: "Base", factor: 1 }, { label: "积极", labelEn: "Upside", factor: 1.2 }].map((scenario) => {
     const scenarioRevenue = revenue * scenario.factor;
@@ -195,11 +235,18 @@ export default function Calculator() {
     return { ...scenario, revenue: scenarioRevenue, net: scenarioNet, payback: scenarioNet > 0 ? results.initialInvestment / scenarioNet : Number.POSITIVE_INFINITY };
   });
 
-  const reset = () => { setRent(DEFAULTS.rent); setCostInputs({ ...INITIAL_MONTHLY_COSTS }); setCoachingHours(DEFAULTS.coachingHours); setCourseRate(DEFAULTS.courseRate); setOperatingDays(DEFAULTS.operatingDays); setCourtDayRevenue(DEFAULTS.courtDayRevenue); setRedundancyRate(DEFAULTS.redundancyRate); setSlabRequired(false); setConstructionBudget(1_060_000); };
+  const reset = () => { setRent(DEFAULTS.rent); setCostInputs({ ...INITIAL_MONTHLY_COSTS }); setCoachingHours(DEFAULTS.coachingHours); setCourseRate(DEFAULTS.courseRate); setOperatingDays(DEFAULTS.operatingDays); setCourtDayRevenue(DEFAULTS.courtDayRevenue); setRedundancyRate(DEFAULTS.redundancyRate); setStartupInputs({ ...INITIAL_STARTUP_COSTS }); setOperatingReserve(DEFAULTS.operatingReserve); setSlabRequired(false); setConstructionBudget(1_060_000); };
   const setFloorMode = (required: boolean) => { setSlabRequired(required); setConstructionBudget(required ? 1_198_000 : 1_060_000); };
   const costShare = revenue > 0 ? Math.min(100, results.totalCosts / revenue * 100) : 100;
   const knownSubtotal = slabRequired ? 538_000 : 370_000;
   const monthlyBaseline = Object.values(INITIAL_MONTHLY_COSTS).reduce((sum, cost) => sum + cost, 0);
+  const modeledRampDeficit = RAMP_FACTORS.reduce((sum, factor) => {
+    const monthCash = revenue * factor - rent - (otherCosts - coachSettlement + coachSettlement * factor);
+    return sum + Math.max(0, -monthCash);
+  }, 0);
+  const fullCostReserveMonths = results.totalCosts > 0 ? operatingReserve / results.totalCosts : 0;
+  const fixedMonthlyBurn = rent + Math.max(0, otherCosts - coachSettlement);
+  const fixedCostReserveMonths = fixedMonthlyBurn > 0 ? operatingReserve / fixedMonthlyBurn : 0;
 
   return (
     <main lang={lang === "zh" ? "zh-CN" : "en"}>
@@ -322,7 +369,28 @@ export default function Calculator() {
         <div className="budget-input-card"><div><label htmlFor="construction-budget">{t("用于回本计算的工程预算", "Construction budget used for payback")}</label><p>{t("可输入施工方最终总包报价；默认使用上述建议值。", "Enter the contractor's final quote; the recommended figure is the default.")}</p></div><div className="money-input compact"><span>¥</span><input id="construction-budget" min="0" step="10000" type="number" value={constructionBudget} onChange={(event) => setConstructionBudget(Math.max(0, Number(event.target.value) || 0))}/></div></div>
       </section>
 
-      <section className="investment-section"><div className="section-title"><div><span>05</span><h2>{t("总启动资金构成", "Total Start-up Capital")}</h2></div><p>{t("当前合计", "Current total")} {formatWan(results.initialInvestment, lang)}</p></div><div className="investment-cards"><div><span>{t("工程改造", "Construction")}</span><strong>{formatWan(constructionBudget, lang)}</strong></div><div><span>{t("押金及预付租金", "Deposit and prepaid rent")}</span><strong>{formatWan(rent * 6, lang)}</strong><small>{t("按6个月租金占用", "Six months of rent cash usage")}</small></div><div><span>{t("公司、合同及人员手续", "Company, contracts and personnel")}</span><strong>{formatWan(80_000, lang)}</strong></div><div><span>{t("开业筹备与获客", "Opening and acquisition")}</span><strong>{formatWan(100_000, lang)}</strong></div><div><span>{t("运营资金储备", "Operating reserve")}</span><strong>{formatWan(800_000, lang)}</strong></div><div><span>{t("会员退款准备", "Member refund reserve")}</span><strong>{formatWan(100_000, lang)}</strong></div></div></section>
+      <section className="investment-section">
+        <div className="section-title"><div><span>05</span><h2>{t("总启动资金构成", "Total Start-up Capital")}</h2></div><p>{t("当前合计", "Current total")} {formatWan(results.initialInvestment, lang)}</p></div>
+        <div className="investment-cards"><div><span>{t("工程改造", "Construction")}</span><strong>{formatWan(constructionBudget, lang)}</strong></div><div><span>{t("押金及预付租金", "Deposit and prepaid rent")}</span><strong>{formatWan(rent * 6, lang)}</strong><small>{t("按6个月租金占用", "Six months of rent cash usage")}</small></div><div><span>{t("公司、合同及人员手续", "Company, contracts and personnel")}</span><strong>{formatWan(companySetupTotal, lang)}</strong><small>{t("下方逐项可修改", "Editable line by line below")}</small></div><div><span>{t("开业筹备与获客", "Opening and acquisition")}</span><strong>{formatWan(openingTotal, lang)}</strong><small>{t("下方逐项可修改", "Editable line by line below")}</small></div><div><span>{t("运营资金储备", "Operating reserve")}</span><strong>{formatWan(operatingReserve, lang)}</strong><small>{t("备用金，不是预计必然支出", "Reserve, not expected committed spend")}</small></div><div><span>{t("会员退款准备", "Member refund reserve")}</span><strong>{formatWan(DEFAULTS.refundReserve, lang)}</strong></div></div>
+
+        <div className="startup-detail-grid">
+          {STARTUP_COST_GROUPS.map((group) => {
+            const subtotal = group.rows.reduce((sum, row) => sum + (startupInputs[row.id] ?? 0), 0);
+            return <div className="startup-breakdown" key={group.id}><div className="startup-breakdown-head"><div><span>{group.id === "company" ? "01" : "02"}</span><strong>{lang === "zh" ? group.title : group.titleEn}</strong></div><b>{formatWan(subtotal, lang)}</b></div>{group.rows.map((row) => <div className="startup-detail-row" key={row.id}><div><strong>{lang === "zh" ? row.item : row.itemEn}</strong><small>{lang === "zh" ? row.basis : row.basisEn}</small></div><label className="line-cost-input"><span>¥</span><input aria-label={t(`${row.item}金额`, `${row.itemEn} amount`)} min="0" step="1000" type="number" value={startupInputs[row.id]} onChange={(event) => updateStartupInput(row.id, Number(event.target.value))}/></label></div>)}</div>;
+          })}
+        </div>
+
+        <div className="reserve-explainer">
+          <div className="reserve-head"><div><span>03</span><strong>{t("80万元运营资金储备如何理解", "How to Read the RMB 800k Operating Reserve")}</strong><p>{t("这是一笔隔离的安全资金，不应视为开业当天必然花掉的成本。金额可修改，并会自动进入总启动资金。", "This is ring-fenced safety cash, not a cost expected to be spent on opening day. It is editable and flows directly into total start-up capital.")}</p></div><div className="money-input compact"><span>¥</span><input aria-label={t("运营资金储备", "Operating reserve")} min="0" step="10000" type="number" value={operatingReserve} onChange={(event) => setOperatingReserve(Math.max(0, Number(event.target.value) || 0))}/></div></div>
+          <div className="reserve-metrics">
+            <div><span>{t("覆盖当前全部月成本", "FULL-COST COVERAGE")}</span><strong>{number.format(fullCostReserveMonths)} {t("个月", "months")}</strong><small>{formatWan(operatingReserve, lang)} ÷ {formatWan(results.totalCosts, lang)}</small></div>
+            <div><span>{t("零课时固定开支覆盖", "ZERO-CLASS FIXED-COST COVERAGE")}</span><strong>{number.format(fixedCostReserveMonths)} {t("个月", "months")}</strong><small>{t("假设无课时则不产生教练课时结算", "Assumes no session pay when there are no classes")}</small></div>
+            <div><span>{t("模型前期现金缺口", "MODELLED EARLY CASH GAP")}</span><strong>{formatWan(modeledRampDeficit, lang)}</strong><small>{t("收入40%→100%的负现金月份合计", "Sum of negative-cash months during the 40%→100% ramp")}</small></div>
+            <div><span>{t("模型缺口之外的风险垫", "CUSHION ABOVE MODELLED GAP")}</span><strong>{formatWan(Math.max(0, operatingReserve - modeledRampDeficit), lang)}</strong><small>{t("用于延期、低于预期、维修或收款错配", "For delays, underperformance, repairs or collection timing")}</small></div>
+          </div>
+          <p>{t(`按当前成本，80万元并不是“6个月全部成本”：它只覆盖约${number.format(fullCostReserveMonths)}个月的完整开支；若要覆盖6个月完整成本，应准备约${formatWan(results.totalCosts * 6, lang)}。但启动资金中已另列6个月租金占用，因此80万元可作为爬坡缺口加额外风险缓冲，而不是再重复预付6个月租金。`, `At current costs, RMB 800k is not six months of all expenses: it covers about ${number.format(fullCostReserveMonths)} months of full outgoings. Six full months would require about ${formatWan(results.totalCosts * 6, lang)}. Because six months of rent cash usage is already listed separately, the RMB 800k can serve as ramp-gap and additional risk protection without duplicating another six months of rent.`)}</p>
+        </div>
+      </section>
 
       <section className="scenario-section"><div className="section-title scenario-title"><div><span>06</span><h2>{t("成熟收入敏感性", "Mature Revenue Sensitivity")}</h2></div><p>{t("仅调整收入，成本与启动资金不变", "Revenue changes only; costs and capital stay fixed")}</p></div><div className="scenario-table"><div className="scenario-row scenario-header"><span>{t("情景", "SCENARIO")}</span><span>{t("月收入", "REVENUE")}</span><span>{t("月现金流", "CASH FLOW")}</span><span>{t("静态回本", "STATIC PAYBACK")}</span></div>{scenarios.map((scenario) => <div className={`scenario-row ${scenario.factor === 1 ? "active" : ""}`} key={scenario.label}><span><i className={`dot dot-${scenario.label}`}/><b>{lang === "zh" ? scenario.label : scenario.labelEn}</b><small>{scenario.factor === 1 ? t("基准输入", "Base input") : `${t("收入", "Revenue")} ${scenario.factor < 1 ? "−" : "+"}20%`}</small></span><span>{formatWan(scenario.revenue, lang)}</span><span className={scenario.net < 0 ? "negative" : "positive"}>{scenario.net >= 0 ? "+" : ""}{formatWan(scenario.net, lang)}</span><span>{formatMonths(scenario.payback, lang)}</span></div>)}</div></section>
 

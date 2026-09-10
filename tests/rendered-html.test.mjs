@@ -40,6 +40,11 @@ test("server-renders the tennis profit calculator", async () => {
   assert.match(html, /MJ Tennis数据口径仍需确认/);
   assert.match(html, /English/);
   assert.match(html, /项目总启动资金/);
+  assert.match(html, /中英股东协议、章程、归属、回购及控制权文件/);
+  assert.match(html, /开业摄影、短视频、物料及内容制作/);
+  assert.match(html, /80万元运营资金储备如何理解/);
+  assert.match(html, /覆盖当前全部月成本/);
+  assert.match(html, /2\.6/);
   assert.doesNotMatch(html, /Your site is taking shape|react-loading-skeleton/);
 });
 
@@ -68,9 +73,12 @@ test("keeps the core assumptions and formula explicit", async () => {
   assert.match(calculator, /setConstructionBudget\(1_060_000\)/);
   assert.match(calculator, /cost: 160_000/);
   assert.match(calculator, /cost: 185_000/);
-  assert.match(calculator, /nonConstructionStartup: 1_080_000/);
+  assert.match(calculator, /operatingReserve: 800_000/);
+  assert.match(calculator, /refundReserve: 100_000/);
+  assert.match(calculator, /STARTUP_COST_GROUPS/);
+  assert.match(calculator, /companySetupTotal \+ openingTotal \+ operatingReserve/);
   assert.match(calculator, /rentCashMonths: 6/);
-  assert.match(calculator, /constructionBudget \+ rent \* DEFAULTS\.rentCashMonths/);
+  assert.match(calculator, /constructionBudget \+ rent \* DEFAULTS\.rentCashMonths \+ nonConstructionStartup/);
   assert.match(calculator, /const net = revenue - totalCosts/);
   assert.match(calculator, /2,400㎡ × 50元/);
   assert.match(packageJson, /"name": "huacao-court4-profit-calculator"/);

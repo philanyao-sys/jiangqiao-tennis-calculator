@@ -245,6 +245,31 @@ main { min-height: 100vh; overflow: hidden; }
 .investment-cards span { color: #81867e; font-size: 10px; }
 .investment-cards strong { font-size: 21px; }
 .investment-cards small { color: #92978f; font-size: 8px; }
+.startup-detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+.startup-breakdown { background: var(--card); border: 1px solid var(--line); }
+.startup-breakdown-head { min-height: 58px; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 0 18px; background: #f3f6ed; border-bottom: 1px solid #dfe3d7; }
+.startup-breakdown-head > div { display: flex; align-items: center; gap: 9px; }
+.startup-breakdown-head span { color: #85b925; font-size: 9px; font-weight: 900; }
+.startup-breakdown-head strong { font-size: 12px; }
+.startup-breakdown-head > b { color: #426b00; font-size: 13px; white-space: nowrap; }
+.startup-detail-row { min-height: 76px; display: grid; grid-template-columns: 1fr 118px; gap: 14px; align-items: center; padding: 11px 14px; border-top: 1px solid #ebeae4; }
+.startup-detail-row:first-of-type { border-top: 0; }
+.startup-detail-row > div { display: grid; gap: 5px; }
+.startup-detail-row > div strong { font-size: 10px; line-height: 1.4; }
+.startup-detail-row > div small { color: #8b9088; font-size: 8px; line-height: 1.5; }
+.reserve-explainer { margin-top: 14px; padding: 22px; background: #17351f; color: white; }
+.reserve-head { display: grid; grid-template-columns: 1fr 280px; gap: 30px; align-items: center; }
+.reserve-head > div:first-child { display: grid; gap: 6px; }
+.reserve-head > div:first-child > span { color: var(--acid); font-size: 9px; font-weight: 900; }
+.reserve-head strong { font-size: 16px; }
+.reserve-head p, .reserve-explainer > p { margin: 0; color: rgba(255,255,255,.55); font-size: 9px; line-height: 1.65; }
+.reserve-head .money-input.compact { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.18); }
+.reserve-head .money-input.compact span, .reserve-head .money-input.compact input { color: white; }
+.reserve-metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; margin: 20px 0 15px; background: rgba(255,255,255,.12); }
+.reserve-metrics > div { min-height: 105px; display: grid; align-content: center; gap: 6px; padding: 15px; background: #1a3c23; }
+.reserve-metrics span { color: rgba(255,255,255,.5); font-size: 8px; }
+.reserve-metrics strong { color: var(--acid); font-size: 17px; }
+.reserve-metrics small { color: rgba(255,255,255,.42); font-size: 7px; line-height: 1.45; }
 
 .gates-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 .gates-grid > div { min-height: 190px; padding: 22px; background: var(--card); border: 1px solid var(--line); }
@@ -279,6 +304,7 @@ footer span { white-space: nowrap; letter-spacing: 1px; }
   .budget-verdict { grid-template-columns: 1fr 30px 1fr; }
   .budget-verdict p { grid-column: 1 / -1; }
   .gates-grid { grid-template-columns: 1fr 1fr; }
+  .reserve-metrics { grid-template-columns: 1fr 1fr; }
 }
 
 @media (max-width: 580px) {
@@ -309,7 +335,7 @@ footer span { white-space: nowrap; letter-spacing: 1px; }
   .video-audit { padding: 22px 18px; }
   .budget-verdict { grid-template-columns: 1fr; }
   .verdict-arrow { transform: rotate(90deg); }
-  .rental-formula, .rental-assumption, .rental-scenarios, .benchmark-switch, .revenue-input-grid, .revenue-result-grid, .coach-strip, .floor-toggle, .budget-input-card, .investment-cards, .gates-grid { grid-template-columns: 1fr; }
+  .rental-formula, .rental-assumption, .rental-scenarios, .benchmark-switch, .revenue-input-grid, .revenue-result-grid, .coach-strip, .floor-toggle, .budget-input-card, .investment-cards, .startup-detail-grid, .reserve-head, .reserve-metrics, .gates-grid { grid-template-columns: 1fr; }
   .rental-formula > b { transform: rotate(90deg); justify-self: start; }
   .floor-toggle button + button { border-left: 0; border-top: 1px solid var(--line); }
   .cost-table { overflow-x: auto; }
