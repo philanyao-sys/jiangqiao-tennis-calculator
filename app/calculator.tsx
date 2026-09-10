@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 
 const DEFAULTS = {
   rent: 145_544,
-  otherCosts: 201_500,
+  otherCosts: 166_760,
   revenue: 360_000,
   rentCashMonths: 6,
   nonConstructionStartup: 1_080_000,
@@ -15,19 +15,19 @@ const DEFAULTS = {
 
 const BASE_CONSTRUCTION_ROWS = [
   { item: "清场、垃圾外运", itemEn: "Site clearing and waste removal", basis: "已获报价", basisEn: "Quoted amount", cost: 30_000 },
-  { item: "测量排布、地面及机电检测", itemEn: "Layout, floor and MEP surveys", basis: "签约前必须完成", basisEn: "Required before lease signing", cost: 30_000 },
+  { item: "测量排布、地面及机电检测", itemEn: "Layout, floor and MEP surveys", basis: "签约前尽调；待检测报价", basisEn: "Pre-lease due diligence; quote pending", cost: 30_000 },
   { item: "基层打磨、裂缝修补、局部找平", itemEn: "Floor grinding, crack repair and local levelling", basis: "现有地坪通过检测", basisEn: "If the existing slab passes inspection", cost: 60_000, floor: true },
   { item: "四片场丙烯酸面层", itemEn: "Acrylic surfacing for four courts", basis: "2,400㎡ × 50元", basisEn: "2,400 sqm × RMB 50", cost: 120_000 },
-  { item: "网球专项灯具", itemEn: "Tennis-specific lighting", basis: "四片场报价", basisEn: "Quote for four courts", cost: 60_000 },
-  { item: "8台10匹空调", itemEn: "Eight 10-HP air-conditioning units", basis: "设备及标准安装暂估", basisEn: "Equipment and standard installation estimate", cost: 250_000 },
+  { item: "网球专项灯具", itemEn: "Tennis-specific lighting", basis: "已获6万元报价；确认线缆/高空安装边界", basisEn: "RMB 60k quote; confirm cabling/high-access scope", cost: 60_000 },
+  { item: "8台10匹空调", itemEn: "Eight 10-HP air-conditioning units", basis: "已获25万元报价；确认铜管/吊装/配电边界", basisEn: "RMB 250k quote; confirm pipework/lifting/power scope", cost: 250_000 },
   { item: "球网柱、隔网、背景网及柱体软包", itemEn: "Nets, posts, dividers, backdrops and column padding", basis: "四片场完整配置", basisEn: "Complete four-court package", cost: 70_000 },
-  { item: "灯光/空调配电、线缆、冷凝水", itemEn: "Lighting/AC power, cabling and condensate drainage", basis: "现有容量可用前提", basisEn: "Assumes sufficient existing power capacity", cost: 80_000 },
+  { item: "主干配电、线缆及冷凝水补充", itemEn: "Supplementary main power, cabling and condensate drainage", basis: "仅计灯光/空调报价未覆盖部分；防止重复", basisEn: "Only scope excluded from lighting/AC quotes", cost: 80_000 },
   { item: "循环风扇、屋面热气分层与遮光", itemEn: "Circulation fans, heat stratification and shading", basis: "高挑空厂房必要项", basisEn: "Required for a high-bay warehouse", cost: 75_000 },
-  { item: "500㎡公共区轻装修", itemEn: "Light fit-out of 500 sqm common area", basis: "前台、更衣、休息、基础卫浴", basisEn: "Reception, changing, lounge and basic washrooms", cost: 235_000 },
-  { item: "消防、疏散、应急照明局部整改", itemEn: "Local fire, egress and emergency lighting works", basis: "不含系统性大改", basisEn: "Excludes a full system overhaul", cost: 80_000 },
-  { item: "监控、门禁、网络、音响", itemEn: "CCTV, access control, network and audio", basis: "基础运营配置", basisEn: "Basic operating setup", cost: 30_000 },
-  { item: "设计、项目管理、验收清洁", itemEn: "Design, project management and final cleaning", basis: "轻量配置", basisEn: "Lean allowance", cost: 20_000 },
-  { item: "工程预备金", itemEn: "Construction contingency", basis: "约10%风险缓冲", basisEn: "Approx. 10% risk reserve", cost: 110_000 },
+  { item: "500㎡公共区轻装修", itemEn: "Light fit-out of 500 sqm common area", basis: "暂估；需按平面图列工程量报价", basisEn: "Allowance; needs quantity-based quote from plan", cost: 235_000 },
+  { item: "消防、疏散、应急照明局部整改", itemEn: "Local fire, egress and emergency lighting works", basis: "暂估；先取得消防现状意见", basisEn: "Allowance; obtain existing fire-status review first", cost: 80_000 },
+  { item: "监控、门禁、网络、音响", itemEn: "CCTV, access control, network and audio", basis: "暂估；按设备清单询价", basisEn: "Allowance; quote against an equipment schedule", cost: 30_000 },
+  { item: "施工设计及项目协调", itemEn: "Construction design and project coordination", basis: "施工阶段服务，不重复签约前检测", basisEn: "Delivery-stage service; separate from due diligence", cost: 20_000 },
+  { item: "工程预备金", itemEn: "Construction contingency", basis: "风险准备，不是必然支出；报价后重算", basisEn: "Risk reserve, not committed spend; recalc after quotes", cost: 110_000 },
 ];
 
 const MONTHLY_COST_GROUPS = [
@@ -35,62 +35,59 @@ const MONTHLY_COST_GROUPS = [
     group: "教练团队", groupEn: "Coaching team",
     subtotal: 120_000,
     rows: [
-      { item: "4名教练课时结算", itemEn: "Session pay for four coaches", basis: "4人 × 150小时 × 200元", basisEn: "4 coaches × 150 hours × RMB 200", cost: 120_000 },
+      { item: "4名教练课时结算", itemEn: "Session pay for four coaches", basis: "600小时 × 暂定200元；不含底薪", basisEn: "600 hours × provisional RMB 200; no base salary", status: "待教练协议", statusEn: "COACH AGREEMENT", cost: 120_000 },
     ],
   },
   {
     group: "水电与制冷", groupEn: "Utilities and cooling",
-    subtotal: 18_500,
+    subtotal: 9_500,
     rows: [
-      { item: "8台10匹空调电费（全年均摊）", itemEn: "Eight 10-HP AC units (annualised)", basis: "8–10月各1.8万元；全年5.4万元÷12", basisEn: "RMB 18k in Aug–Oct; RMB 54k/year ÷ 12", cost: 4_500 },
-      { item: "四片场灯光电费", itemEn: "Four-court lighting electricity", basis: "营业时段按需开启", basisEn: "On demand during operating hours", cost: 5_000 },
-      { item: "公共区、风扇与热水电费", itemEn: "Common area, fans and hot water", basis: "前台、更衣及循环风扇", basisEn: "Reception, changing rooms and circulation fans", cost: 3_000 },
-      { item: "基本电费及季节波动准备", itemEn: "Base charges and seasonal buffer", basis: "容量费、夏季峰值缓冲", basisEn: "Capacity charges and summer peak buffer", cost: 6_000 },
+      { item: "空调电费（全年均摊）", itemEn: "AC electricity (annualised)", basis: "暂按8–10月各1.8万元÷12", basisEn: "Provisional: RMB 18k in Aug–Oct ÷ 12", status: "待功率实测", statusEn: "METER TEST", cost: 4_500 },
+      { item: "四片场灯光电费", itemEn: "Four-court lighting electricity", basis: "暂按灯具功率与营业时长预留", basisEn: "Allowance pending fixture load and hours", status: "待灯具清单", statusEn: "FIXTURE LIST", cost: 3_000 },
+      { item: "公共区、水费及循环风扇", itemEn: "Common area, water and circulation fans", basis: "暂估，不再另列基础电费", basisEn: "Allowance; no separate base-power buffer", status: "待物业账单", statusEn: "UTILITY BILL", cost: 2_000 },
     ],
   },
   {
     group: "现场运营人员", groupEn: "On-site operations",
-    subtotal: 24_000,
+    subtotal: 16_000,
     rows: [
-      { item: "股东运营值班补贴", itemEn: "Shareholder operations allowance", basis: "上限5,000元/月", basisEn: "Capped at RMB 5,000/month", cost: 5_000 },
-      { item: "兼职销售与客服", itemEn: "Part-time sales and customer service", basis: "配合AI及线上工具", basisEn: "Supported by AI and online tools", cost: 6_000 },
-      { item: "日常保洁", itemEn: "Routine cleaning", basis: "场地及500㎡公共区", basisEn: "Courts and 500 sqm common area", cost: 5_000 },
-      { item: "晚间、周末高峰支援", itemEn: "Evening and weekend peak support", basis: "兼职排班及临时替班", basisEn: "Part-time shifts and temporary cover", cost: 4_000 },
-      { item: "用工附加与人员机动金", itemEn: "Employment overhead and staffing buffer", basis: "社保差额、加班及招聘周转", basisEn: "Benefits gap, overtime and recruitment buffer", cost: 4_000 },
+      { item: "股东运营值班补贴", itemEn: "Shareholder operations allowance", basis: "用户确认上限5,000元/月", basisEn: "User-confirmed cap of RMB 5,000/month", status: "已确认上限", statusEn: "CONFIRMED CAP", cost: 5_000 },
+      { item: "兼职销售、客服及高峰支援", itemEn: "Part-time sales, service and peak support", basis: "合并原高峰支援，避免重复计人", basisEn: "Peak support merged to avoid double-counting", status: "待排班报价", statusEn: "STAFF QUOTE", cost: 6_000 },
+      { item: "日常保洁", itemEn: "Routine cleaning", basis: "球场及500㎡公共区", basisEn: "Courts and 500 sqm common area", status: "待保洁报价", statusEn: "CLEANING QUOTE", cost: 5_000 },
     ],
   },
   {
     group: "获客与销售", groupEn: "Marketing and sales",
-    subtotal: 12_000,
+    subtotal: 6_000,
     rows: [
-      { item: "线上投放与内容制作", itemEn: "Online ads and content production", basis: "本地平台及社群获客", basisEn: "Local platforms and community acquisition", cost: 8_000 },
-      { item: "转介绍、公开课与活动", itemEn: "Referrals, open classes and events", basis: "体验课及老带新", basisEn: "Trial classes and member referrals", cost: 4_000 },
+      { item: "线上投放与内容制作", itemEn: "Online ads and content production", basis: "成熟期月度控制额；不含开业推广", basisEn: "Mature-month cap; excludes launch campaign", status: "待获客验证", statusEn: "CAC TEST", cost: 3_000 },
+      { item: "转介绍、公开课与活动", itemEn: "Referrals, open classes and events", basis: "成熟期活动预算", basisEn: "Mature-month activity allowance", status: "待获客验证", statusEn: "CAC TEST", cost: 3_000 },
     ],
   },
   {
     group: "系统与收款", groupEn: "Systems and payments",
-    subtotal: 5_000,
+    subtotal: 3_160,
     rows: [
-      { item: "韵动吧、会员与通信工具", itemEn: "Yundongba, membership and communication tools", basis: "订场、会员、企业通信", basisEn: "Booking, membership and business communication", cost: 2_800 },
-      { item: "微信/支付宝支付手续费", itemEn: "WeChat/Alipay payment fees", basis: "按成熟收入约0.6%预留", basisEn: "Approx. 0.6% of mature revenue", cost: 2_200 },
+      { item: "韵动吧、会员与通信工具", itemEn: "Yundongba, membership and communication tools", basis: "暂留1,000元；以平台合同替换", basisEn: "RMB 1,000 allowance; replace with contract", status: "待平台报价", statusEn: "PLATFORM QUOTE", cost: 1_000 },
+      { item: "微信/支付宝支付手续费", itemEn: "WeChat/Alipay payment fees", basis: "36万元 × 暂按0.6%", basisEn: "RMB 360k × provisional 0.6%", status: "公式暂估", statusEn: "FORMULA", cost: 2_160 },
     ],
   },
   {
     group: "耗材与维护", groupEn: "Consumables and maintenance",
-    subtotal: 8_000,
+    subtotal: 6_000,
     rows: [
-      { item: "训练球、清洁及日常耗材", itemEn: "Training balls, cleaning and daily supplies", basis: "不含租拍和发球机", basisEn: "Excludes rental rackets and ball machines", cost: 4_000 },
-      { item: "场地、灯光、空调维护金", itemEn: "Court, lighting and AC maintenance reserve", basis: "按月计提维修准备", basisEn: "Monthly maintenance provision", cost: 4_000 },
+      { item: "训练球及日常耗材", itemEn: "Training balls and daily supplies", basis: "暂留3,000元；按首月领用核销", basisEn: "RMB 3,000 allowance; verify from month-one usage", status: "待领用数据", statusEn: "USAGE DATA", cost: 3_000 },
+      { item: "场地、灯光、空调维护金", itemEn: "Court, lighting and AC maintenance reserve", basis: "月度维修准备，不与施工预备金重复", basisEn: "Operating repairs; separate from construction contingency", status: "暂估准备金", statusEn: "RESERVE", cost: 3_000 },
     ],
   },
   {
     group: "行政与风险", groupEn: "Administration and risk",
-    subtotal: 14_000,
+    subtotal: 6_100,
     rows: [
-      { item: "代理记账与申报", itemEn: "Bookkeeping and tax filing", basis: "公司月度财税服务", basisEn: "Monthly corporate accounting service", cost: 2_000 },
-      { item: "公众责任险及财产险摊销", itemEn: "Public liability and property insurance", basis: "最终按保单报价", basisEn: "Subject to final policy quote", cost: 1_000 },
-      { item: "办公、银行及行政杂费", itemEn: "Office, banking and admin expenses", basis: "印刷、快递、账户等", basisEn: "Printing, courier and account fees", cost: 1_000 },
-      { item: "流转税及附加缓冲", itemEn: "Turnover tax and surcharge buffer", basis: "暂估值，以实际纳税口径为准", basisEn: "Estimate; subject to actual tax treatment", cost: 10_000 },
+      { item: "代理记账与申报", itemEn: "Bookkeeping and tax filing", basis: "暂留800元；以服务合同替换", basisEn: "RMB 800 allowance; replace with contract", status: "待财税报价", statusEn: "ACCOUNTING QUOTE", cost: 800 },
+      { item: "公众责任险及财产险摊销", itemEn: "Public liability and property insurance", basis: "暂按1.2万元/年", basisEn: "Provisional RMB 12k/year", status: "待保单报价", statusEn: "INSURANCE QUOTE", cost: 1_000 },
+      { item: "办公、银行及行政杂费", itemEn: "Office, banking and admin expenses", basis: "仅保留必要杂费", basisEn: "Essential overhead only", status: "暂估", statusEn: "ALLOWANCE", cost: 500 },
+      { item: "增值税及附加预留", itemEn: "VAT and surcharge provision", basis: "小规模1%口径暂估；不含企业所得税", basisEn: "Provisional 1% small-taxpayer basis; excludes CIT", status: "待税务确认", statusEn: "TAX REVIEW", cost: 3_800 },
     ],
   },
 ];
@@ -239,7 +236,7 @@ export default function Calculator() {
           <b>−</b><div><span>{t("教练占用", "COACHING USE")}</span><strong>600h</strong><small>{t("课程收入30万元", "RMB 300k coaching revenue")}</small></div>
           <b>=</b><div><span>{t("剩余可售时段", "REMAINING CAPACITY")}</span><strong>1,080h</strong><small>{t("尚未考虑维修和活动封场", "Before maintenance/event closures")}</small></div>
         </div>
-        <div className="rental-assumption"><div><span>{t("基准场租收入", "BASE RENTAL REVENUE")}</span><strong>400h × ¥150 = ¥60,000</strong></div><p>{t("相当于卖出剩余时段的37%，总场地利用率约60%。空调电费全年均摊后，36万元总收入约余1.3万元/月，但按当前启动资金计算，回本仍超过20年。", "This sells 37% of remaining hours and produces roughly 60% total court utilisation. After annualising AC electricity, RMB 360k revenue leaves about RMB 13k/month, but payback still exceeds 20 years on the current start-up capital.")}</p></div>
+        <div className="rental-assumption"><div><span>{t("基准场租收入", "BASE RENTAL REVENUE")}</span><strong>400h × ¥150 = ¥60,000</strong></div><p>{t("相当于卖出剩余时段的37%，总场地利用率约60%。清除重复费用后，工作预算下成熟月约余4.77万元；但多数运营费用仍待合同或实测验证。", "This sells 37% of remaining hours and produces roughly 60% total court utilisation. After removing duplicate costs, the working budget leaves about RMB 47.7k in a mature month; most operating costs still require contract or measured validation.")}</p></div>
         <div className="rental-scenarios"><div><span>{t("保守", "Conservative")}</span><strong>216h × ¥150 = ¥32,400</strong><small>{t("剩余时段售出20%", "20% of remaining hours sold")}</small></div><div className="active"><span>{t("基准", "Base")}</span><strong>400h × ¥150 = ¥60,000</strong><small>{t("剩余时段售出37%", "37% of remaining hours sold")}</small></div><div><span>{t("积极", "Upside")}</span><strong>540h × ¥150 = ¥81,000</strong><small>{t("剩余时段售出50%", "50% of remaining hours sold")}</small></div></div>
         <p className="cost-disclaimer">{t("注意：如果课程和散客订场使用同一小时，不能重复计入收入。签约前应在韵动吧记录周边3–5家室内场馆连续四周的价格、晚间满场率和周末满场率。", "Important: coaching and public rental cannot both be counted for the same court-hour. Before signing, track prices plus evening/weekend occupancy at 3–5 nearby indoor venues on Yundongba for four consecutive weeks.")}</p>
       </section>
@@ -249,18 +246,20 @@ export default function Calculator() {
         <div className="coach-strip">
           <div><span>{t("教练人数", "COACHES")}</span><strong>{t("4名", "4")}</strong></div><div><span>{t("人均月课时", "HOURS PER COACH")}</span><strong>{t("150小时", "150 hours")}</strong></div><div><span>{t("客户均价", "CUSTOMER RATE")}</span><strong>{t("500元/小时", "RMB 500/hour")}</strong></div><div><span>{t("教练结算", "COACH SESSION PAY")}</span><strong>{t("200元/小时", "RMB 200/hour")}</strong></div>
         </div>
+        <div className="cost-audit-callout"><strong>{t("本轮已清除重复及无依据费用", "DUPLICATES AND UNSUPPORTED COSTS REMOVED")}</strong><p>{t("删除6,000元“基础电费”重复缓冲；将销售客服与高峰支援合并；删除未定义的4,000元用工机动金；成熟期营销由12,000元降为6,000元；固定税费10,000元改为按小规模纳税人1%口径暂留3,800元。所有未取得合同、账单或实测的数据均标为待验证。", "Removed the duplicated RMB 6,000 base-power buffer; merged sales/service with peak support; removed the undefined RMB 4,000 staffing buffer; reduced mature-month marketing from RMB 12,000 to RMB 6,000; and replaced the fixed RMB 10,000 tax buffer with a provisional RMB 3,800 based on a 1% small-taxpayer assumption. Every item without a contract, bill or measurement is marked for validation.")}</p></div>
         <div className="monthly-cost-table">
-          <div className="monthly-cost-row monthly-cost-header"><span>{t("类别 / 支出项目", "CATEGORY / COST ITEM")}</span><span>{t("测算依据", "BASIS")}</span><span>{t("月金额", "MONTHLY")}</span></div>
-          {MONTHLY_COST_GROUPS.map((group) => <div className="monthly-cost-group" key={group.group}><div className="monthly-cost-group-title"><strong>{lang === "zh" ? group.group : group.groupEn}</strong><span>{t("小计", "Subtotal")} {formatWan(group.subtotal, lang)}</span></div>{group.rows.map((row) => <div className="monthly-cost-row" key={row.item}><span>{lang === "zh" ? row.item : row.itemEn}</span><span>{lang === "zh" ? row.basis : row.basisEn}</span><strong>{money.format(row.cost).replace("CN¥", "¥")}</strong></div>)}</div>)}
-          {monthlyAdjustment !== 0 && <div className="monthly-cost-row manual-adjustment"><span>{t("手动调整差额", "Manual adjustment")}</span><span>{t("修改上方“其他月成本”后自动补差", "Balances changes to the input above")}</span><strong className={monthlyAdjustment < 0 ? "negative" : ""}>{monthlyAdjustment > 0 ? "+" : "−"}{money.format(Math.abs(monthlyAdjustment)).replace("CN¥", "¥")}</strong></div>}
-          <div className="monthly-cost-row monthly-cost-total"><span>{t("其他月成本合计", "TOTAL OTHER MONTHLY COSTS")}</span><span>{t("教练结算随实际课时变化", "Coach pay varies with actual hours")}</span><strong>{formatWan(otherCosts, lang)}</strong></div>
+          <div className="monthly-cost-row monthly-cost-header"><span>{t("类别 / 支出项目", "CATEGORY / COST ITEM")}</span><span>{t("测算依据", "BASIS")}</span><span>{t("验证状态", "STATUS")}</span><span>{t("月金额", "MONTHLY")}</span></div>
+          {MONTHLY_COST_GROUPS.map((group) => <div className="monthly-cost-group" key={group.group}><div className="monthly-cost-group-title"><strong>{lang === "zh" ? group.group : group.groupEn}</strong><span>{t("小计", "Subtotal")} {formatWan(group.subtotal, lang)}</span></div>{group.rows.map((row) => <div className="monthly-cost-row" key={row.item}><span>{lang === "zh" ? row.item : row.itemEn}</span><span>{lang === "zh" ? row.basis : row.basisEn}</span><span className="status-tag">{lang === "zh" ? row.status : row.statusEn}</span><strong>{money.format(row.cost).replace("CN¥", "¥")}</strong></div>)}</div>)}
+          {monthlyAdjustment !== 0 && <div className="monthly-cost-row manual-adjustment"><span>{t("手动调整差额", "Manual adjustment")}</span><span>{t("修改上方“其他月成本”后自动补差", "Balances changes to the input above")}</span><span className="status-tag">{t("用户输入", "USER INPUT")}</span><strong className={monthlyAdjustment < 0 ? "negative" : ""}>{monthlyAdjustment > 0 ? "+" : "−"}{money.format(Math.abs(monthlyAdjustment)).replace("CN¥", "¥")}</strong></div>}
+          <div className="monthly-cost-row monthly-cost-total"><span>{t("其他月成本工作预算", "WORKING OTHER-COST BUDGET")}</span><span>{t("不是已签约成本；待验证后替换", "Not contracted; replace as evidence arrives")}</span><span className="status-tag">{t("工作预算", "WORKING BUDGET")}</span><strong>{formatWan(otherCosts, lang)}</strong></div>
         </div>
-        <p className="cost-disclaimer">{t("空调仅按8、9、10月开启：旺季每月暂估1.8万元，全年5.4万元，折算月均4,500元。支付手续费和税费仍属暂估；教练底薪尚未纳入。", "AC is assumed to run only in August, September and October: RMB 18k per active month, RMB 54k per year, or RMB 4.5k monthly on an annualised basis. Payment fees and taxes remain estimates; coach base salaries are excluded.")}</p>
+        <p className="cost-disclaimer">{t("目前只有租金、4名教练和股东值班补贴上限来自你方信息；教练200元/小时、空调旺季1.8万元、电力、保洁、平台、保险及税务口径都仍需合同或实测验证。企业所得税、外教个税/社保及可能的平台抽佣尚未计入。", "At present, only the rent, four-coach structure and shareholder allowance cap come from your information. Coach pay at RMB 200/hour, RMB 18k active-month AC electricity, power, cleaning, platform, insurance and tax treatment still require contracts or measurements. Corporate income tax, foreign-coach individual tax/social insurance and any platform commission are not yet included.")} <a href="https://zhejiang.chinatax.gov.cn/art/2025/2/28/art_25979_1465.html" rel="noreferrer" target="_blank">{t("税务总局：小规模纳税人1%政策执行至2027年底", "SAT: 1% small-taxpayer policy through 2027")}</a></p>
       </section>
 
       <section className="construction-section">
         <div className="section-title"><div><span>04</span><h2>{t("工程预算复核", "Construction Budget Review")}</h2></div><p>{t("含税落地暂估，签约前需三家报价", "Tax-inclusive estimates; obtain three quotes")}</p></div>
         <div className="budget-verdict"><div><span>{t("原提出总预算", "ORIGINAL BUDGET")}</span><strong>{formatWan(800_000, lang)}</strong></div><div className="verdict-arrow">→</div><div><span>{t("当前建议控制数", "RECOMMENDED CONTROL")}</span><strong>{formatWan(recommendedConstruction, lang)}</strong></div><p>{t(`已知项目小计已达${formatWan(knownSubtotal, lang)}。80万元仅在地面可直接利用、公共区极简且消防和配电几乎无需整改时勉强成立。`, `Known items already total ${formatWan(knownSubtotal, lang)}. RMB 800k works only if the floor is reusable, the common area is extremely lean, and fire/power upgrades are minimal.`)}</p></div>
+        <div className="cost-audit-callout"><strong>{t("施工报价中最容易重复的两组费用", "TWO HIGH-RISK CONSTRUCTION OVERLAPS")}</strong><p>{t("灯光6万元、空调25万元与“主干配电/线缆/冷凝水”8万元可能交叉。总包清单必须逐项写明灯具线缆、高空安装、空调铜管、吊装、配电柜和冷凝水由谁承担；凡已包含的内容，应从8万元补充预算中扣除。签约前检测3万元与施工设计协调2万元用途不同，但也必须分别列交付物。", "The RMB 60k lighting quote and RMB 250k AC quote may overlap with the RMB 80k supplementary power/cabling/drainage allowance. The bill of quantities must assign fixture cabling, high-access installation, refrigerant pipework, lifting, switchboards and condensate drainage; anything already included must be deducted from the RMB 80k allowance. The RMB 30k pre-lease survey and RMB 20k delivery-stage design serve different purposes but still require separate deliverables.")}</p></div>
         <div className="floor-toggle" role="group" aria-label={t("地面施工方案", "Floor construction option")}><button className={!slabRequired ? "active" : ""} onClick={() => setFloorMode(false)} type="button"><b>{t("现有混凝土地面可用", "Existing slab is reusable")}</b><span>{t("检测、打磨和局部修补", "Testing, grinding and local repair")}</span></button><button className={slabRequired ? "active" : ""} onClick={() => setFloorMode(true)} type="button"><b>{t("需要新做混凝土基层", "New concrete base required")}</b><span>{t("按2,400㎡ × 70元并计养护处理", "2,400 sqm × RMB 70 plus curing")}</span></button></div>
         <div className="cost-table"><div className="cost-row cost-header"><span>{t("项目", "ITEM")}</span><span>{t("测算依据", "BASIS")}</span><span>{t("金额", "AMOUNT")}</span></div>{constructionRows.map((row) => <div className="cost-row" key={row.item}><span>{lang === "zh" ? row.item : row.itemEn}</span><span>{lang === "zh" ? row.basis : row.basisEn}</span><strong>{formatWan(row.cost, lang)}</strong></div>)}<div className="cost-row cost-total"><span>{t("建议工程控制总额", "RECOMMENDED CONSTRUCTION CONTROL")}</span><span>{t("不含租金、运营储备", "Excludes rent and operating reserve")}</span><strong>{formatWan(recommendedConstruction, lang)}</strong></div></div>
         <div className="budget-input-card"><div><label htmlFor="construction-budget">{t("用于回本计算的工程预算", "Construction budget used for payback")}</label><p>{t("可输入施工方最终总包报价；默认使用上述建议值。", "Enter the contractor's final quote; the recommended figure is the default.")}</p></div><div className="money-input compact"><span>¥</span><input id="construction-budget" min="0" step="10000" type="number" value={constructionBudget} onChange={(event) => setConstructionBudget(Math.max(0, Number(event.target.value) || 0))}/></div></div>

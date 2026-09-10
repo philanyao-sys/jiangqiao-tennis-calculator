@@ -164,10 +164,14 @@ main { min-height: 100vh; overflow: hidden; }
 .coach-strip > div { display: grid; gap: 5px; padding: 19px 20px; background: #17351f; color: white; }
 .coach-strip span { color: rgba(255,255,255,.5); font-size: 9px; }
 .coach-strip strong { color: var(--acid); font-size: 18px; }
+.cost-audit-callout { margin-top: 14px; padding: 18px 20px; background: #fff4e8; border-left: 3px solid var(--orange); }
+.cost-audit-callout strong { color: #8a351f; font-size: 11px; }
+.cost-audit-callout p { margin: 7px 0 0; color: #785f56; font-size: 10px; line-height: 1.7; }
 .monthly-cost-table { margin-top: 14px; background: var(--card); border: 1px solid var(--line); }
-.monthly-cost-row { display: grid; grid-template-columns: 1.25fr 1fr 120px; min-height: 43px; align-items: center; padding: 0 20px; border-top: 1px solid #ebeae4; font-size: 10px; }
+.monthly-cost-row { display: grid; grid-template-columns: 1.15fr 1fr 120px 110px; gap: 12px; min-height: 43px; align-items: center; padding: 0 20px; border-top: 1px solid #ebeae4; font-size: 10px; }
 .monthly-cost-row > span:nth-child(2) { color: #8b9088; font-size: 9px; }
 .monthly-cost-row > strong { text-align: right; font-size: 11px; font-variant-numeric: tabular-nums; }
+.status-tag { width: fit-content; padding: 4px 6px; color: #6b725f; background: #eff1e9; border: 1px solid #dfe2d7; border-radius: 3px; font-size: 8px; font-weight: 800; letter-spacing: .2px; }
 .monthly-cost-header { min-height: 36px; border-top: 0; background: #ebe9e2; color: #777d74; font-size: 9px; font-weight: 800; letter-spacing: .6px; }
 .monthly-cost-group-title { min-height: 36px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; border-top: 1px solid #dfe3d7; background: #f3f6ed; }
 .monthly-cost-group-title strong { color: #426200; font-size: 11px; }
@@ -176,6 +180,7 @@ main { min-height: 100vh; overflow: hidden; }
 .monthly-cost-total { min-height: 56px; color: #426b00; background: #edf6dc; }
 .monthly-cost-total > span:first-child, .monthly-cost-total strong { font-size: 14px; font-weight: 900; }
 .cost-disclaimer { margin: 12px 0 0; color: #7d827a; font-size: 9px; line-height: 1.7; }
+.cost-disclaimer a { color: #527c00; font-weight: 800; text-underline-offset: 2px; }
 .budget-verdict { display: grid; grid-template-columns: 180px 30px 210px 1fr; gap: 18px; align-items: center; padding: 24px; background: #172f1d; color: white; }
 .budget-verdict > div:not(.verdict-arrow) { display: grid; gap: 5px; }
 .budget-verdict span { color: rgba(255,255,255,.5); font-size: 9px; }
@@ -277,7 +282,7 @@ footer span { white-space: nowrap; letter-spacing: 1px; }
   .cost-table { overflow-x: auto; }
   .cost-row { width: 650px; }
   .monthly-cost-table { overflow-x: auto; }
-  .monthly-cost-header, .monthly-cost-group, .manual-adjustment, .monthly-cost-total { min-width: 650px; }
+  .monthly-cost-header, .monthly-cost-group, .manual-adjustment, .monthly-cost-total { min-width: 780px; }
   .budget-input-card { gap: 15px; }
   .gates-grid > div { min-height: auto; }
   footer { flex-direction: column; }

@@ -22,13 +22,13 @@ test("server-renders the tennis profit calculator", async () => {
   assert.match(html, /<title>华漕四片室内网球场 · Bilingual Profit Calculator<\/title>/);
   assert.match(html, /输入经营参数/);
   assert.match(html, /预计实际回本周期/);
-  assert.match(html, /240个月内无法回本/);
+  assert.match(html, /75\.5 个月/);
   assert.match(html, /¥145,544/);
   assert.match(html, /按365天折算/);
   assert.match(html, /工程预算复核/);
   assert.match(html, /其他月成本明细/);
   assert.match(html, /4名教练课时结算/);
-  assert.match(html, /4人 × 150小时 × 200元/);
+  assert.match(html, /600小时 × 暂定200元/);
   assert.match(html, /6万元场租假设从哪里来/);
   assert.match(html, /English/);
   assert.match(html, /项目总启动资金/);
@@ -43,11 +43,12 @@ test("keeps the core assumptions and formula explicit", async () => {
   ]);
 
   assert.match(calculator, /rent: 145_544/);
-  assert.match(calculator, /otherCosts: 201_500/);
+  assert.match(calculator, /otherCosts: 166_760/);
   assert.match(calculator, /4名教练课时结算/);
   assert.match(calculator, /股东运营值班补贴/);
-  assert.match(calculator, /8台10匹空调电费（全年均摊）/);
-  assert.match(calculator, /8–10月各1.8万元；全年5.4万元÷12/);
+  assert.match(calculator, /空调电费（全年均摊）/);
+  assert.match(calculator, /待功率实测/);
+  assert.match(calculator, /删除6,000元“基础电费”重复缓冲/);
   assert.match(calculator, /Where the RMB 60k Rental Assumption Comes From/);
   assert.match(calculator, /400 paid hours × RMB 150/);
   assert.match(calculator, /revenue: 360_000/);
