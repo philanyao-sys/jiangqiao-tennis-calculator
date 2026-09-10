@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 
 const DEFAULTS = {
-  rent: 35_000,
+  rent: 143_550,
   otherCosts: 215_000,
   revenue: 360_000,
   rentCashMonths: 6,
@@ -101,7 +101,7 @@ type Language = "zh" | "en";
 const formatWan = (value: number, lang: Language) => lang === "zh" ? `${number.format(value / 10_000)} 万元` : `RMB ${number.format(value / 1_000)}k`;
 
 function formatMonths(value: number, lang: Language) {
-  if (!Number.isFinite(value)) return lang === "zh" ? "暂时无法回本" : "No payback under current assumptions";
+  if (!Number.isFinite(value)) return lang === "zh" ? "240个月内无法回本" : "No payback within 20 years";
   const rounded = Math.ceil(value * 10) / 10;
   if (lang === "en") return `${number.format(rounded)} months`;
   if (rounded < 12) return `${number.format(rounded)} 个月`;
@@ -191,7 +191,7 @@ export default function Calculator() {
         <div className="eyebrow"><span/> {t("华漕华夏路 · 四片室内网球场", "HUAXIA ROAD, HUACAO · FOUR INDOOR COURTS")}</div>
         <h1>{t("投入与回本", "Investment & Payback")}<br/><em>{t("重新算清。", "Made Clear.")}</em></h1>
         <p>{t("基于现场视频、总面积2,900㎡、四片场及500㎡公共区域建立的投资模型。", "An investment model based on the site video, 2,900 sqm total area, four courts and a 500 sqm common area.")}</p>
-        <div className="site-facts"><span><b>2,900㎡</b> {t("总面积", "TOTAL AREA")}</span><span><b>2,400㎡</b> {t("球场区", "COURT ZONE")}</span><span><b>500㎡</b> {t("公共区", "COMMON AREA")}</span><span><b>4</b> {t("名教练", "COACHES")}</span><span><b>600h</b> {t("月授课", "COACHING / MONTH")}</span></div>
+        <div className="site-facts"><span><b>2,900㎡</b> {t("总面积", "TOTAL AREA")}</span><span><b>¥1.65</b> {t("每㎡/天租金", "PER SQM / DAY")}</span><span><b>¥143,550</b> {t("月租金", "MONTHLY RENT")}</span><span><b>4</b> {t("名教练", "COACHES")}</span><span><b>600h</b> {t("月授课", "COACHING / MONTH")}</span></div>
       </section>
 
       <section className="video-audit">
@@ -205,9 +205,9 @@ export default function Calculator() {
 
       <section className="workspace">
         <div className="inputs-panel">
-          <div className="section-title"><div><span>01</span><h2>{t("输入经营参数", "Operating Inputs")}</h2></div><p>{t("租金未确认，暂沿用3.5万元", "Rent unconfirmed; RMB 35k placeholder")}</p></div>
+          <div className="section-title"><div><span>01</span><h2>{t("输入经营参数", "Operating Inputs")}</h2></div><p>{t("租金按2,900㎡ × 1.65元 × 30天", "Rent: 2,900 sqm × RMB 1.65 × 30 days")}</p></div>
           <div className="fields">
-            <MoneyField accent="#ff5a36" hint={t("物业租金，不含水电", "Premises rent, excluding utilities")} label={t("每月房租", "Monthly rent")} lang={lang} max={180_000} onChange={setRent} period={t("每月", "MONTHLY")} step={1_000} value={rent}/>
+            <MoneyField accent="#ff5a36" hint={t("2,900㎡ × 1.65元/㎡/天 × 30天", "2,900 sqm × RMB 1.65/sqm/day × 30 days")} label={t("每月房租", "Monthly rent")} lang={lang} max={250_000} onChange={setRent} period={t("每月", "MONTHLY")} step={50} value={rent}/>
             <MoneyField accent="#2c91ff" hint={t("含教练结算、能耗、运营和税费缓冲", "Coach pay, utilities, operations and tax buffer")} label={t("其他月成本", "Other monthly costs")} lang={lang} max={450_000} onChange={setOtherCosts} period={t("每月", "MONTHLY")} step={1_000} value={otherCosts}/>
             <MoneyField accent="#97d700" hint={t("课程30万 + 场租假设6万", "RMB 300k coaching + RMB 60k court-rental assumption")} label={t("成熟月收入", "Mature monthly revenue")} lang={lang} max={900_000} onChange={setRevenue} period={t("每月", "MONTHLY")} step={5_000} value={revenue}/>
           </div>
@@ -228,6 +228,7 @@ export default function Calculator() {
           </div>
           <div className="income-bar-wrap"><div className="bar-label"><span>{t("成熟月成本占收入", "Costs as % of mature revenue")}</span><b>{number.format(revenue > 0 ? results.totalCosts / revenue * 100 : 0)}%</b></div><div className="income-bar"><span style={{ width: `${costShare}%` }}/></div><div className="bar-scale"><span>{t("成本", "Costs")} {formatWan(results.totalCosts, lang)}</span><span>{t("收入", "Revenue")} {formatWan(revenue, lang)}</span></div></div>
           {results.net <= 0 && <div className="warning">{t(`当前收入不足以覆盖月成本；至少还需增加 ${formatWan(Math.abs(results.net), lang)}/月。`, `Revenue does not cover monthly costs; at least ${formatWan(Math.abs(results.net), lang)} more is needed per month.`)}</div>}
+          {results.net > 0 && results.margin < 5 && <div className="warning">{t("当前成熟月只剩1,450元，基本等于盈亏平衡，尚不具备投资回报空间。", "Only RMB 1,450 remains in a mature month—effectively break-even, with no meaningful investment return.")}</div>}
         </aside>
       </section>
 
@@ -238,7 +239,7 @@ export default function Calculator() {
           <b>−</b><div><span>{t("教练占用", "COACHING USE")}</span><strong>600h</strong><small>{t("课程收入30万元", "RMB 300k coaching revenue")}</small></div>
           <b>=</b><div><span>{t("剩余可售时段", "REMAINING CAPACITY")}</span><strong>1,080h</strong><small>{t("尚未考虑维修和活动封场", "Before maintenance/event closures")}</small></div>
         </div>
-        <div className="rental-assumption"><div><span>{t("基准场租收入", "BASE RENTAL REVENUE")}</span><strong>400h × ¥150 = ¥60,000</strong></div><p>{t("相当于卖出剩余时段的37%，总场地利用率约60%。对新开场馆来说属于中性偏积极目标：有可能达到，但不能当作保底。", "This sells 37% of remaining hours and produces roughly 60% total court utilisation. It is achievable but moderately ambitious for a new venue and should not be treated as guaranteed.")}</p></div>
+        <div className="rental-assumption"><div><span>{t("基准场租收入", "BASE RENTAL REVENUE")}</span><strong>400h × ¥150 = ¥60,000</strong></div><p>{t("相当于卖出剩余时段的37%，总场地利用率约60%。但在当前14.355万元月租下，36万元总收入只剩1,450元，6万元场租仅够维持盈亏平衡。", "This sells 37% of remaining hours and produces roughly 60% total court utilisation. At the current RMB 143,550 rent, however, RMB 360k total revenue leaves only RMB 1,450: the RMB 60k rental assumption merely reaches break-even.")}</p></div>
         <div className="rental-scenarios"><div><span>{t("保守", "Conservative")}</span><strong>216h × ¥150 = ¥32,400</strong><small>{t("剩余时段售出20%", "20% of remaining hours sold")}</small></div><div className="active"><span>{t("基准", "Base")}</span><strong>400h × ¥150 = ¥60,000</strong><small>{t("剩余时段售出37%", "37% of remaining hours sold")}</small></div><div><span>{t("积极", "Upside")}</span><strong>540h × ¥150 = ¥81,000</strong><small>{t("剩余时段售出50%", "50% of remaining hours sold")}</small></div></div>
         <p className="cost-disclaimer">{t("注意：如果课程和散客订场使用同一小时，不能重复计入收入。签约前应在韵动吧记录周边3–5家室内场馆连续四周的价格、晚间满场率和周末满场率。", "Important: coaching and public rental cannot both be counted for the same court-hour. Before signing, track prices plus evening/weekend occupancy at 3–5 nearby indoor venues on Yundongba for four consecutive weeks.")}</p>
       </section>

@@ -22,7 +22,9 @@ test("server-renders the tennis profit calculator", async () => {
   assert.match(html, /<title>华漕四片室内网球场 · Bilingual Profit Calculator<\/title>/);
   assert.match(html, /输入经营参数/);
   assert.match(html, /预计实际回本周期/);
-  assert.match(html, /26\.7 个月/);
+  assert.match(html, /240个月内无法回本/);
+  assert.match(html, /¥143,550/);
+  assert.match(html, /当前成熟月只剩1,450元/);
   assert.match(html, /工程预算复核/);
   assert.match(html, /其他月成本明细/);
   assert.match(html, /4名教练课时结算/);
@@ -40,7 +42,7 @@ test("keeps the core assumptions and formula explicit", async () => {
     readFile(new URL("../public/og.png", import.meta.url)),
   ]);
 
-  assert.match(calculator, /rent: 35_000/);
+  assert.match(calculator, /rent: 143_550/);
   assert.match(calculator, /otherCosts: 215_000/);
   assert.match(calculator, /4名教练课时结算/);
   assert.match(calculator, /股东运营值班补贴/);
