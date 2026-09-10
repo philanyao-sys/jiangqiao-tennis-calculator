@@ -22,7 +22,7 @@ test("server-renders the tennis profit calculator", async () => {
   assert.match(html, /<title>华漕四片室内网球场 · Bilingual Profit Calculator<\/title>/);
   assert.match(html, /输入经营参数/);
   assert.match(html, /预计实际回本周期/);
-  assert.match(html, /56\.7 个月/);
+  assert.match(html, /55 个月/);
   assert.match(html, /¥145,544/);
   assert.match(html, /按365天折算/);
   assert.match(html, /工程预算复核/);
@@ -40,8 +40,9 @@ test("server-renders the tennis profit calculator", async () => {
   assert.match(html, /MJ Tennis数据口径仍需确认/);
   assert.match(html, /English/);
   assert.match(html, /项目总启动资金/);
-  assert.match(html, /中英股东协议、章程、归属、回购及控制权文件/);
+  assert.match(html, /AI起草中英股东协议、章程、归属、回购及控制权文件/);
   assert.match(html, /开业摄影、短视频、物料及内容制作/);
+  assert.match(html, /用户决定取消；由团队和AI自行完成/);
   assert.match(html, /80万元运营资金储备如何理解/);
   assert.match(html, /覆盖当前全部月成本/);
   assert.match(html, /2\.6/);
