@@ -22,7 +22,7 @@ test("server-renders the tennis profit calculator", async () => {
   assert.match(html, /<title>华漕四片室内网球场 · Bilingual Profit Calculator<\/title>/);
   assert.match(html, /输入经营参数/);
   assert.match(html, /预计实际回本周期/);
-  assert.match(html, /55 个月/);
+  assert.match(html, /23\.7 个月/);
   assert.match(html, /¥145,544/);
   assert.match(html, /按365天折算/);
   assert.match(html, /工程预算复核/);
@@ -33,9 +33,17 @@ test("server-renders the tennis profit calculator", async () => {
   assert.match(html, /4名教练课时结算/);
   assert.match(html, /教练月总课时（可修改）/);
   assert.match(html, /教练课时结算单价/);
+  assert.match(html, /团课课时占比/);
+  assert.match(html, /团课每人收费/);
+  assert.match(html, /私教收入/);
+  assert.match(html, /团课收入/);
+  assert.match(html, /42 万元/);
+  assert.match(html, /收钱吧扫码手续费/);
+  assert.match(html, /教练经营结余奖/);
+  assert.match(html, /¥145,539/);
   assert.match(html, /公式联动/);
   assert.match(html, /前往填写月成本明细/);
-  assert.match(html, /教练团队成本已改为“月总课时 × 课时结算单价”自动计算/);
+  assert.match(html, /教练结算、收钱吧手续费及经营结余奖同步联动/);
   assert.match(html, /课程与场租收入模型/);
   assert.match(html, /满日单片收入/);
   assert.match(html, /冗余折减/);
@@ -47,7 +55,7 @@ test("server-renders the tennis profit calculator", async () => {
   assert.match(html, /用户决定取消；由团队和AI自行完成/);
   assert.match(html, /80万元运营资金储备如何理解/);
   assert.match(html, /覆盖当前全部月成本/);
-  assert.match(html, /2\.6/);
+  assert.match(html, /2\.3/);
   assert.doesNotMatch(html, /Your site is taking shape|react-loading-skeleton/);
 });
 
@@ -59,7 +67,7 @@ test("keeps the core assumptions and formula explicit", async () => {
   ]);
 
   assert.match(calculator, /rent: 145_544/);
-  assert.match(calculator, /otherCosts: 166_760/);
+  assert.match(calculator, /otherCosts: 201_817/);
   assert.match(calculator, /INITIAL_MONTHLY_COSTS/);
   assert.match(calculator, /updateCostInput/);
   assert.match(calculator, /isFixed/);
@@ -67,11 +75,19 @@ test("keeps the core assumptions and formula explicit", async () => {
   assert.match(calculator, /股东运营值班补贴/);
   assert.match(calculator, /空调电费（全年均摊）/);
   assert.match(calculator, /待功率实测/);
-  assert.match(calculator, /删除6,000元“基础电费”重复缓冲/);
+  assert.match(calculator, /本轮已按最新沟通口径联动/);
   assert.match(calculator, /Coaching & Court-rental Revenue Model/);
   assert.match(calculator, /courtDayRevenue: 1_050/);
   assert.match(calculator, /redundancyRate: 10/);
-  assert.match(calculator, /coachHourlyPay: 200/);
+  assert.match(calculator, /coachHourlyPay: 250/);
+  assert.match(calculator, /groupClassShare: 50/);
+  assert.match(calculator, /groupStudentPrice: 300/);
+  assert.match(calculator, /groupSize: 6/);
+  assert.match(calculator, /groupSessionHours: 2/);
+  assert.match(calculator, /groupSessions \* groupStudentPrice \* groupSize/);
+  assert.match(calculator, /paymentFeeRate: 0\.6/);
+  assert.match(calculator, /surplusFloor: 54_000/);
+  assert.match(calculator, /calculateCoachBonus/);
   assert.match(calculator, /coachingHours \* coachHourlyPay/);
   assert.match(calculator, /totalCourtHours - coachingHours/);
   assert.match(calculator, /courseRevenue \+ rentalRevenue/);
