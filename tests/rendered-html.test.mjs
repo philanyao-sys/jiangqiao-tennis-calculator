@@ -19,25 +19,31 @@ test("server-renders the tennis profit calculator", async () => {
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
 
   const html = await response.text();
-  assert.match(html, /<title>两片室内网球场 · 盈亏计算器<\/title>/);
+  assert.match(html, /<title>华漕四片室内网球场 · 盈亏计算器<\/title>/);
   assert.match(html, /输入经营参数/);
-  assert.match(html, /预计静态回本周期/);
-  assert.match(html, /16\.3 个月/);
-  assert.match(html, /月经营现金流/);
+  assert.match(html, /预计实际回本周期/);
+  assert.match(html, /26\.7 个月/);
+  assert.match(html, /工程预算复核/);
+  assert.match(html, /项目总启动资金/);
   assert.doesNotMatch(html, /Your site is taking shape|react-loading-skeleton/);
 });
 
 test("keeps the core assumptions and formula explicit", async () => {
   const calculator = await readFile(new URL("../app/calculator.tsx", import.meta.url), "utf8");
-  const packageJson = await readFile(new URL("../package.json", import.meta.url), "utf8");
+  const [packageJson, socialImage] = await Promise.all([
+    readFile(new URL("../package.json", import.meta.url), "utf8"),
+    readFile(new URL("../public/og.png", import.meta.url)),
+  ]);
 
   assert.match(calculator, /rent: 35_000/);
-  assert.match(calculator, /otherCosts: 135_000/);
-  assert.match(calculator, /revenue: 300_000/);
-  assert.match(calculator, /initialInvestment: 2_110_000/);
+  assert.match(calculator, /otherCosts: 215_000/);
+  assert.match(calculator, /revenue: 360_000/);
+  assert.match(calculator, /nonConstructionStartup: 1_080_000/);
   assert.match(calculator, /rentCashMonths: 6/);
-  assert.match(calculator, /\(rent - DEFAULTS\.rent\) \* DEFAULTS\.rentCashMonths/);
+  assert.match(calculator, /constructionBudget \+ rent \* DEFAULTS\.rentCashMonths/);
   assert.match(calculator, /const net = revenue - totalCosts/);
-  assert.match(packageJson, /"name": "court2-profit-calculator"/);
+  assert.match(calculator, /2,400㎡ × 50元/);
+  assert.match(packageJson, /"name": "huacao-court4-profit-calculator"/);
   assert.doesNotMatch(packageJson, /react-loading-skeleton/);
+  assert.ok(socialImage.length > 100_000);
 });
