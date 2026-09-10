@@ -43,10 +43,11 @@ test("keeps the core assumptions and formula explicit", async () => {
   ]);
 
   assert.match(calculator, /rent: 145_544/);
-  assert.match(calculator, /otherCosts: 215_000/);
+  assert.match(calculator, /otherCosts: 201_500/);
   assert.match(calculator, /4名教练课时结算/);
   assert.match(calculator, /股东运营值班补贴/);
-  assert.match(calculator, /8台10匹空调电费/);
+  assert.match(calculator, /8台10匹空调电费（全年均摊）/);
+  assert.match(calculator, /8–10月各1.8万元；全年5.4万元÷12/);
   assert.match(calculator, /Where the RMB 60k Rental Assumption Comes From/);
   assert.match(calculator, /400 paid hours × RMB 150/);
   assert.match(calculator, /revenue: 360_000/);

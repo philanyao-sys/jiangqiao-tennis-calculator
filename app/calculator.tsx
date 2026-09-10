@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 
 const DEFAULTS = {
   rent: 145_544,
-  otherCosts: 215_000,
+  otherCosts: 201_500,
   revenue: 360_000,
   rentCashMonths: 6,
   nonConstructionStartup: 1_080_000,
@@ -40,9 +40,9 @@ const MONTHLY_COST_GROUPS = [
   },
   {
     group: "水电与制冷", groupEn: "Utilities and cooling",
-    subtotal: 32_000,
+    subtotal: 18_500,
     rows: [
-      { item: "8台10匹空调电费", itemEn: "Electricity for eight 10-HP AC units", basis: "成熟月分区开启暂估", basisEn: "Zoned operation in a mature month", cost: 18_000 },
+      { item: "8台10匹空调电费（全年均摊）", itemEn: "Eight 10-HP AC units (annualised)", basis: "8–10月各1.8万元；全年5.4万元÷12", basisEn: "RMB 18k in Aug–Oct; RMB 54k/year ÷ 12", cost: 4_500 },
       { item: "四片场灯光电费", itemEn: "Four-court lighting electricity", basis: "营业时段按需开启", basisEn: "On demand during operating hours", cost: 5_000 },
       { item: "公共区、风扇与热水电费", itemEn: "Common area, fans and hot water", basis: "前台、更衣及循环风扇", basisEn: "Reception, changing rooms and circulation fans", cost: 3_000 },
       { item: "基本电费及季节波动准备", itemEn: "Base charges and seasonal buffer", basis: "容量费、夏季峰值缓冲", basisEn: "Capacity charges and summer peak buffer", cost: 6_000 },
@@ -228,7 +228,7 @@ export default function Calculator() {
           </div>
           <div className="income-bar-wrap"><div className="bar-label"><span>{t("成熟月成本占收入", "Costs as % of mature revenue")}</span><b>{number.format(revenue > 0 ? results.totalCosts / revenue * 100 : 0)}%</b></div><div className="income-bar"><span style={{ width: `${costShare}%` }}/></div><div className="bar-scale"><span>{t("成本", "Costs")} {formatWan(results.totalCosts, lang)}</span><span>{t("收入", "Revenue")} {formatWan(revenue, lang)}</span></div></div>
           {results.net <= 0 && <div className="warning">{t(`当前收入不足以覆盖月成本；至少还需增加 ${formatWan(Math.abs(results.net), lang)}/月。`, `Revenue does not cover monthly costs; at least ${formatWan(Math.abs(results.net), lang)} more is needed per month.`)}</div>}
-          {results.net > 0 && results.margin < 5 && <div className="warning">{t("当前成熟月基本等于盈亏平衡，尚不具备投资回报空间。", "The mature month is effectively break-even, with no meaningful investment return.")}</div>}
+          {results.net > 0 && results.margin < 5 && <div className="warning">{t("当前成熟月利润率不足5%，回本仍超过20年，不具备正常投资回报空间。", "The mature-month margin is below 5% and payback still exceeds 20 years, leaving no normal investment return.")}</div>}
         </aside>
       </section>
 
@@ -239,7 +239,7 @@ export default function Calculator() {
           <b>−</b><div><span>{t("教练占用", "COACHING USE")}</span><strong>600h</strong><small>{t("课程收入30万元", "RMB 300k coaching revenue")}</small></div>
           <b>=</b><div><span>{t("剩余可售时段", "REMAINING CAPACITY")}</span><strong>1,080h</strong><small>{t("尚未考虑维修和活动封场", "Before maintenance/event closures")}</small></div>
         </div>
-        <div className="rental-assumption"><div><span>{t("基准场租收入", "BASE RENTAL REVENUE")}</span><strong>400h × ¥150 = ¥60,000</strong></div><p>{t("相当于卖出剩余时段的37%，总场地利用率约60%。按1.65元/㎡/天折算的平均月租约14.55万元，36万元总收入仍小幅亏损，6万元场租只够接近盈亏平衡。", "This sells 37% of remaining hours and produces roughly 60% total court utilisation. Average rent at RMB 1.65/sqm/day is about RMB 145.5k; RMB 360k total revenue still produces a small loss, so RMB 60k rental revenue only approaches break-even.")}</p></div>
+        <div className="rental-assumption"><div><span>{t("基准场租收入", "BASE RENTAL REVENUE")}</span><strong>400h × ¥150 = ¥60,000</strong></div><p>{t("相当于卖出剩余时段的37%，总场地利用率约60%。空调电费全年均摊后，36万元总收入约余1.3万元/月，但按当前启动资金计算，回本仍超过20年。", "This sells 37% of remaining hours and produces roughly 60% total court utilisation. After annualising AC electricity, RMB 360k revenue leaves about RMB 13k/month, but payback still exceeds 20 years on the current start-up capital.")}</p></div>
         <div className="rental-scenarios"><div><span>{t("保守", "Conservative")}</span><strong>216h × ¥150 = ¥32,400</strong><small>{t("剩余时段售出20%", "20% of remaining hours sold")}</small></div><div className="active"><span>{t("基准", "Base")}</span><strong>400h × ¥150 = ¥60,000</strong><small>{t("剩余时段售出37%", "37% of remaining hours sold")}</small></div><div><span>{t("积极", "Upside")}</span><strong>540h × ¥150 = ¥81,000</strong><small>{t("剩余时段售出50%", "50% of remaining hours sold")}</small></div></div>
         <p className="cost-disclaimer">{t("注意：如果课程和散客订场使用同一小时，不能重复计入收入。签约前应在韵动吧记录周边3–5家室内场馆连续四周的价格、晚间满场率和周末满场率。", "Important: coaching and public rental cannot both be counted for the same court-hour. Before signing, track prices plus evening/weekend occupancy at 3–5 nearby indoor venues on Yundongba for four consecutive weeks.")}</p>
       </section>
@@ -255,7 +255,7 @@ export default function Calculator() {
           {monthlyAdjustment !== 0 && <div className="monthly-cost-row manual-adjustment"><span>{t("手动调整差额", "Manual adjustment")}</span><span>{t("修改上方“其他月成本”后自动补差", "Balances changes to the input above")}</span><strong className={monthlyAdjustment < 0 ? "negative" : ""}>{monthlyAdjustment > 0 ? "+" : "−"}{money.format(Math.abs(monthlyAdjustment)).replace("CN¥", "¥")}</strong></div>}
           <div className="monthly-cost-row monthly-cost-total"><span>{t("其他月成本合计", "TOTAL OTHER MONTHLY COSTS")}</span><span>{t("教练结算随实际课时变化", "Coach pay varies with actual hours")}</span><strong>{formatWan(otherCosts, lang)}</strong></div>
         </div>
-        <p className="cost-disclaimer">{t("空调电费、支付手续费和税费属于暂估项；教练无责/有责底薪尚未纳入，当前完全按课时结算。", "AC electricity, payment fees and taxes are estimates. No guaranteed or performance-based coach salary is included; the model currently uses session pay only.")}</p>
+        <p className="cost-disclaimer">{t("空调仅按8、9、10月开启：旺季每月暂估1.8万元，全年5.4万元，折算月均4,500元。支付手续费和税费仍属暂估；教练底薪尚未纳入。", "AC is assumed to run only in August, September and October: RMB 18k per active month, RMB 54k per year, or RMB 4.5k monthly on an annualised basis. Payment fees and taxes remain estimates; coach base salaries are excluded.")}</p>
       </section>
 
       <section className="construction-section">
