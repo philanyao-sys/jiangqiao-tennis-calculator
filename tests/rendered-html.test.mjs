@@ -31,6 +31,7 @@ test("keeps the core formulas and assumptions explicit", async () => {
   assert.match(calculator, /rentPerMuYear: 80_000/);
   assert.match(calculator, /halfCourtBuild: 510_000/);
   assert.match(calculator, /outdoorPairBuild: 200_000/);
+  assert.match(calculator, /scenarioOperatingReserve = inputs\.operatingReserve \* scenario\.landRatio/);
   assert.match(calculator, /foreignHours: 150/);
   assert.match(calculator, /foreignPay: 250/);
   assert.match(calculator, /chineseHours: 60/);
