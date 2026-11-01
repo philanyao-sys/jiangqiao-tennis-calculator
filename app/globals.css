@@ -35,6 +35,8 @@ button { color:inherit; }
 .section-heading h2 { margin:0; font-size:22px; letter-spacing:-.8px; }
 .section-heading > p { margin:0; color:#81877f; font-size:11px; }
 .scenario-cards { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+.scenario-cards.single { grid-template-columns:1fr; }
+.scenario-cards.single > button { min-height:280px; }
 .scenario-cards > button { min-height:310px; padding:24px; text-align:left; background:var(--card); border:1px solid var(--line); cursor:pointer; transition:.2s; }
 .scenario-cards > button:hover { transform:translateY(-2px); box-shadow:0 12px 35px rgba(24,34,27,.08); }
 .scenario-cards > button.active { color:white; background:var(--green); border-color:var(--green); box-shadow:inset 0 -4px var(--acid); }
