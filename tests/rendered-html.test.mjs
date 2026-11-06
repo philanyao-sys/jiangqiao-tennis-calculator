@@ -38,7 +38,7 @@ test("keeps confirmed-plan assumptions explicit", async () => {
   assert.match(calculator, /foreignHours: 150/);
   assert.match(calculator, /chineseHours: 60/);
   assert.match(calculator, /equipmentAnnual: 175_000/);
-  assert.match(calculator, /lampsPerCourt: 12/);
+  assert.match(calculator, /lampsPerCourt: 8/);
   assert.match(calculator, /lampPowerWatts: 200/);
   assert.match(calculator, /lightHoursPerDay: 5/);
   assert.match(calculator, /electricityRate: 1\.2/);
