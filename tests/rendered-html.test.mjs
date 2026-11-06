@@ -21,6 +21,8 @@ test("server-renders the confirmed 8.3-mu seven-court calculator", async () => {
   assert.match(html, /运营方预算/);
   assert.match(html, /工商业综合电价/);
   assert.match(html, /每天开灯时长/);
+  assert.match(html, /维护启用年份/);
+  assert.match(html, /赛事活动净成本/);
   assert.match(html, /总占用6h：扣课时/);
   assert.match(html, /English/);
   assert.doesNotMatch(html, /三方案对比|2片半室内|Your site is taking shape/);
@@ -38,6 +40,9 @@ test("keeps confirmed-plan assumptions explicit", async () => {
   assert.match(calculator, /foreignHours: 150/);
   assert.match(calculator, /chineseHours: 60/);
   assert.match(calculator, /equipmentAnnual: 175_000/);
+  assert.match(calculator, /maintenanceAnnual: 100_000/);
+  assert.match(calculator, /maintenanceStartYear: 6/);
+  assert.match(calculator, /eventsAnnual: 0/);
   assert.match(calculator, /lampsPerCourt: 8/);
   assert.match(calculator, /lampPowerWatts: 200/);
   assert.match(calculator, /lightHoursPerDay: 5/);
