@@ -33,8 +33,9 @@ test("server-renders the confirmed 8-mu 7-tennis + 1-pickleball calculator", asy
   assert.match(html, /敏感度/);
   assert.match(html, /累计现金流/);
   assert.match(html, /复制分享链接/);
-  assert.match(html, /29\.7个月/);
-  assert.match(html, /430\.7万元/);
+  assert.match(html, /25\.6个月/);
+  assert.match(html, /370\.7万元/);
+  assert.match(html, /财务费用/);
   assert.doesNotMatch(html, /三方案对比|2片半室内|Your site is taking shape|chatgpt\.site/);
 });
 
@@ -46,11 +47,12 @@ test("keeps confirmed-plan global assumptions explicit in model.ts", async () =>
   assert.match(modelSource, /outdoorCourts: 1/);
   assert.match(modelSource, /pickleballCourts: 1/);
   assert.match(modelSource, /publicAreaBuild: 600_000/);
-  assert.match(modelSource, /operatingReserve: 600_000/);
+  assert.match(modelSource, /operatingReserve: 0/);
+  assert.match(modelSource, /financeMonthly: 5_500/);
   assert.match(modelSource, /semiWeekdayDay: 120/);
   assert.match(modelSource, /semiWeekdayEvening: 230/);
   assert.match(modelSource, /foreignCoachCount: 2/);
-  assert.match(modelSource, /foreignHours: 100/);
+  assert.match(modelSource, /foreignHours: 170/);
   assert.match(modelSource, /chineseHours: 30/);
   assert.match(modelSource, /courseRevenuePerHour: 500/);
   assert.match(modelSource, /tennisCourtCount - foreignCoachCount/);

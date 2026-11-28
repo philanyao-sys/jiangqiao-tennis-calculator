@@ -40,6 +40,7 @@ export type ModelInputs = {
   frontDeskOps: number;
   storeManager: number;
   cleaner: number;
+  financeMonthly: number;
   equipmentAnnual: number;
   maintenanceAnnual: number;
   maintenanceStartYear: number;
@@ -177,10 +178,10 @@ export const DEFAULTS: ModelInputs = {
   rentCashMonths: 6,
   companySetup: 37_000,
   openingSetup: 40_000,
-  operatingReserve: 600_000,
+  operatingReserve: 0,
   refundReserve: 100_000,
   foreignCoachCount: 2,
-  foreignHours: 100,
+  foreignHours: 170,
   foreignPay: 250,
   chineseHours: 30,
   chinesePay: 220,
@@ -203,6 +204,7 @@ export const DEFAULTS: ModelInputs = {
   frontDeskOps: 8_500,
   storeManager: 10_000,
   cleaner: 5_000,
+  financeMonthly: 5_500,
   equipmentAnnual: 175_000,
   maintenanceAnnual: 100_000,
   maintenanceStartYear: 6,
@@ -222,8 +224,8 @@ export const PRESETS: ScenarioPreset[] = [
     badge: "CONFIRMED",
     nameZh: "实盘确认基准",
     nameEn: "Confirmed baseline",
-    descZh: "8亩·7网球＋1匹克，散客120/230元，工区60万，运营储备60万",
-    descEn: "8 mu · 7 tennis + 1 pickleball, RMB 120/230 tariff, RMB 600k public zone & reserve",
+    descZh: "8亩·7网球＋1匹克，外教2×170节，中教5×30节，不预留运营储备",
+    descEn: "8 mu · 7 tennis + 1 pickleball, 2×170 foreign lessons, 5×30 Chinese, no operating reserve",
     overrides: {},
   },
   {
@@ -231,13 +233,13 @@ export const PRESETS: ScenarioPreset[] = [
     badge: "STRESS TEST",
     nameZh: "谨慎承压情景",
     nameEn: "Conservative stress",
-    descZh: "课程均价450元，外教85h/中教25h，网球日均占用降至4.5h",
-    descEn: "RMB 450/coach-h, 85h foreign / 25h Chinese, 4.5h/day court use",
+    descZh: "课程均价450元，外教140节/中教25节，网球日均占用降至4.5h",
+    descEn: "RMB 450/coach-h, 140 foreign / 25 Chinese lessons, 4.5h/day court use",
     overrides: {
       courseRevenuePerHour: 450,
       rentalHoursPerCourtDay: 4.5,
       pickleballHoursPerDay: 2,
-      foreignHours: 85,
+      foreignHours: 140,
       chineseHours: 25,
     },
   },
@@ -246,13 +248,13 @@ export const PRESETS: ScenarioPreset[] = [
     badge: "UPSIDE",
     nameZh: "稳健提升情景",
     nameEn: "Target upside",
-    descZh: "课程均价600元，外教110h/中教40h，网球日均占用7h",
-    descEn: "RMB 600/coach-h, 110h foreign / 40h Chinese, 7h/day court use",
+    descZh: "课程均价600元，外教190节/中教40节，网球日均占用7h",
+    descEn: "RMB 600/coach-h, 190 foreign / 40 Chinese lessons, 7h/day court use",
     overrides: {
       courseRevenuePerHour: 600,
       rentalHoursPerCourtDay: 7,
       pickleballHoursPerDay: 4,
-      foreignHours: 110,
+      foreignHours: 190,
       chineseHours: 40,
     },
   },
@@ -261,8 +263,8 @@ export const PRESETS: ScenarioPreset[] = [
     badge: "400W CAP",
     nameZh: "400万总盘控制版",
     nameEn: "RMB 4.0M capex target",
-    descZh: "硬装与工区60万不变，运营储备压缩至30万，总启动约400.7万",
-    descEn: "Same construction & RMB 600k public zone; reserve set to RMB 300k (~4.01M total)",
+    descZh: "对照情景：仍单独预留运营储备30万。默认口径已改为0",
+    descEn: "Comparison only: keep a RMB 300k operating reserve. The default is now zero",
     overrides: {
       operatingReserve: 300_000,
     },
@@ -410,7 +412,7 @@ export function computeModel(inputs: ModelInputs, deductCoaching: boolean): Comp
     1.05;
   const lightingElectricityCost = lightingKwh * inputs.electricityRate;
   const electricityMonthly = lightingElectricityCost + inputs.otherElectricityMonthly;
-  const operatingOverhead = personnelOverhead + annualOperatingBudget / 12 + electricityMonthly;
+  const operatingOverhead = personnelOverhead + inputs.financeMonthly + annualOperatingBudget / 12 + electricityMonthly;
 
   const paymentFee = (revenue * inputs.paymentFeeRate) / 100;
   const preBonusSurplus = revenue - monthlyRent - coachCost - operatingOverhead - paymentFee;
@@ -654,6 +656,7 @@ const URL_PARAM_MAP: Array<[keyof ModelInputs, string]> = [
   ["frontDeskOps", "fdo"],
   ["storeManager", "sm"],
   ["cleaner", "cl"],
+  ["financeMonthly", "fin"],
   ["equipmentAnnual", "eq"],
   ["maintenanceAnnual", "ma"],
   ["maintenanceStartYear", "msy"],
@@ -786,6 +789,7 @@ export function buildSummaryCsv(inputs: ModelInputs, model: ComputedModel, lang:
     [t("成熟月总收入 (元)", "Mature Monthly Revenue (RMB)"), Math.round(model.revenue), ""],
     [t("土地月租 (元)", "Monthly Rent (RMB)"), Math.round(model.monthlyRent), ""],
     [t("教练课时成本 (元)", "Monthly Coach Pay (RMB)"), Math.round(model.coachCost), ""],
+    [t("财务费用 (元/月)", "Monthly Finance Expense (RMB)"), Math.round(inputs.financeMonthly), ""],
     [t("前5年其他运营成本 (元)", "Years 1-5 Other Operating (RMB)"), Math.round(model.operatingOverhead), ""],
     [t("收款手续费 (元)", "Payment Fee (RMB)"), Math.round(model.paymentFee), `${inputs.paymentFeeRate}%`],
     [t("经营结余奖 (元)", "Operating Surplus Bonus (RMB)"), Math.round(model.coachBonus), `>${inputs.surplusFloor}`],

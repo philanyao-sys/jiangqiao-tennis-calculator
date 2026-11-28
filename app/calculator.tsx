@@ -866,13 +866,13 @@ export default function Calculator() {
               <input
                 aria-label={t("滑动调整运营资金储备", "Slider: operating reserve")}
                 max={2_000_000}
-                min={200_000}
+                min={0}
                 onChange={(e) => update("operatingReserve", Number(e.target.value))}
                 step={50_000}
                 type="range"
-                value={Math.min(2_000_000, Math.max(200_000, inputs.operatingReserve))}
+                value={Math.min(2_000_000, Math.max(0, inputs.operatingReserve))}
               />
-              <small>{t("20万 — 200万元", "RMB 200k — 2M")}</small>
+              <small>{t("0 — 200万元", "RMB 0 — 2M")}</small>
             </label>
           </div>
         </div>
@@ -1312,7 +1312,7 @@ export default function Calculator() {
             value={inputs.foreignCoachCount}
           />
           <NumericField
-            hint={t("默认每名外教100课时/月", "Default: 100 hours per foreign coach per month")}
+            hint={t("两位外教各按170节/月，取你给的160–170区间上沿", "Each of the two foreign coaches: 170 lessons/month")}
             label={t("每名外教月课时", "Hours per foreign coach")}
             onChange={(v) => update("foreignHours", v)}
             step={10}
@@ -1328,7 +1328,7 @@ export default function Calculator() {
             value={inputs.foreignPay}
           />
           <NumericField
-            hint={t("中教人数自动为网球场片数减外教人数；每人默认30课时/月", "Chinese coaches equal tennis courts minus foreign coaches; 30 hours each by default")}
+            hint={t("五名中教仍用原默认：每人30节/月，不分摊外教的170节", "Five Chinese coaches keep the previous default: 30 lessons each")}
             label={t("每名中教月课时", "Hours per Chinese coach")}
             onChange={(v) => update("chineseHours", v)}
             step={10}
@@ -1674,7 +1674,7 @@ export default function Calculator() {
             value={inputs.openingSetup}
           />
           <NumericField
-            hint={t("默认60万元流动抗风险储备（可切换30万控制版）", "Default RMB 600k working reserve (or 300k lean preset)")}
+            hint={t("默认0。提前收会员费，不再单列运营筹备金", "Default zero: membership fees are collected ahead, so no operating reserve")}
             label={t("运营资金储备", "Operating reserve")}
             onChange={(v) => update("operatingReserve", v)}
             step={10_000}
@@ -1790,6 +1790,14 @@ export default function Calculator() {
             value={inputs.cleaner}
           />
           <NumericField
+            hint={t("代理记账、税务申报等财务费用，默认5,500元/月", "Bookkeeping and tax filing, default RMB 5,500 per month")}
+            label={t("财务费用", "Finance expense")}
+            onChange={(v) => update("financeMonthly", v)}
+            step={100}
+            suffix={t("元/月", "RMB/mo")}
+            value={inputs.financeMonthly}
+          />
+          <NumericField
             hint={t("15–20万元/年取中值；应拆分球车、球、器材和保险", "Midpoint of RMB 150–200k/year; split carts, balls, equipment and insurance")}
             label={t("器材及场地保险", "Equipment & venue insurance")}
             onChange={(v) => update("equipmentAnnual", v)}
@@ -1880,6 +1888,10 @@ export default function Calculator() {
           </span>
           <i>＋</i>
           <span>
+            {t("财务费用", "Finance")} <b>{yuan(inputs.financeMonthly)}</b>
+          </span>
+          <i>＋</i>
+          <span>
             {t("年度预算月均", "Annual budget / 12")} <b>{yuan(active.annualOperatingBudget / 12)}</b>
           </span>
           <i>＋</i>
@@ -1904,11 +1916,11 @@ export default function Calculator() {
       <section className="assumptions-section">
         <div>
           <b>01</b>
-          <strong>{t("球场硬装261万＋工区60万", "RMB 2.61M courts + RMB 600k club zone")}</strong>
+          <strong>{t("装潢复核为321万，不是360万", "Fit-out checks out at RMB 3.21M, not 3.60M")}</strong>
           <p>
             {t(
-              "按6片电动推拉棚半室内＋1片中央球场＋1片匹克球场工程汇总折算，工区及配套总预算按60万元计入。",
-              "Aggregated across 6 retractable-roof courts, 1 central court, and 1 pickleball court, plus RMB 600k work-zone budget.",
+              "地面101.7万＋顶棚80万＋面层围网灯光75.6万＋水电预埋3.2万＋工区60万＝320.6万。模型按6×38万＋中央23万＋匹克10万＋工区60万＝321万计入。360万多出来的约39万，合同和现有报价里没有对应项。",
+              "Ground 1.017M + roof 0.80M + surface, fence and lights 0.756M + utilities 0.032M + club zone 0.60M = RMB 3.206M. The model uses RMB 3.21M. The extra RMB 0.39M in a 3.60M round number is not in the signed prices or current quotes.",
             )}
           </p>
         </div>
